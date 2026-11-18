@@ -1,4 +1,5 @@
 "use client";
+import { personInitials } from "@/lib/volei/person-name";
 import { VolleyCard, VolleySectionHeader } from "@/components/volei/page-frame";
 
 import { participationTime } from "@/lib/volei/participation-time";
@@ -178,11 +179,7 @@ export function GameRoster({
                     {String(person.position).padStart(2, "0")}
                   </span>
                   <span className="game-player-avatar">
-                    {person.name
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((n) => n[0])
-                      .join("")}
+                    {personInitials(person.name)}
                   </span>
                   <div>
                     <strong>{person.name}</strong>

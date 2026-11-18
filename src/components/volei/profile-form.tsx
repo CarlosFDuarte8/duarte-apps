@@ -1,13 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { PersonAvatar } from "./person-avatar";
-import { PhotoCropper } from "./photo-cropper";
 import { PhoneInput } from "./phone-input";
+import { ProfilePhotoField } from "./profile-photo-field";
 import { BirthDateField } from "./birth-date-field";
 import "./profile.css";
-import { useOperationStatus } from "./activity";
 import { useRun } from "./use-run";
 
 export function ProfileForm({
@@ -42,33 +40,16 @@ export function ProfileForm({
     emergency?.emergency_relationship ?? "",
   );
   const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState("");
   const [remove, setRemove] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [cropImage, setCropImage] = useState<ImageBitmap | null>(null);
-  const [message, setMessage] = useState("");
-  const [failed, setFailed] = useState(false);
   const { run, pending, feedback, success } = useRun({ successMessage: "Cadastro atualizado." });
-  useOperationStatus(
-    processing,
-    "Preparando foto…",
-    failed ? message : "",
-    !failed ? message : "",
-  );
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview);
-    },
-    [preview],
-  );
-  useEffect(() => () => cropImage?.close(), [cropImage]);
   return (
     <>
       <form
         className="vp-profile-form"
         onSubmit={(event) => {
           event.preventDefault();
-          setMessage("");
+          if (pending || processing) return;
           const form = new FormData();
           form.set("birth_date", birth);
           form.set("emergency_name", contactName);
@@ -79,77 +60,7 @@ export function ProfileForm({
           run(() => save(form), undefined, "Salvando cadastro e foto…");
         }}
       >
-        <div className="vp-photo-editor">
-          <PersonAvatar
-            name={name}
-            photoUrl={remove ? null : preview || photoUrl}
-            large
-          />
-          <div>
-            <h3>Foto de identificação</h3>
-            <p>Opcional. Escolha uma foto em que seu rosto esteja visível.</p>
-            <label className="vp-photo-picker">
-              {processing ? "Preparando foto…" : "Escolher foto"}
-              <Input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                disabled={pending || processing}
-                aria-label="Escolher foto de identificação"
-                onChange={async (event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (!file) return;
-                  if (
-                    file.size > 10 * 1024 * 1024 ||
-                    !["image/jpeg", "image/png", "image/webp"].includes(
-                      file.type,
-                    )
-                  ) {
-                    setFailed(true);
-                    setMessage(
-                      "Escolha uma foto JPG, PNG ou WebP de até 10 MB.",
-                    );
-                    return;
-                  }
-                  setProcessing(true);
-                  setMessage("");
-                  try {
-                    const image = await createImageBitmap(file);
-                    if (image.width * image.height > 40000000) {
-                      image.close();
-                      throw Error();
-                    }
-                    setCropImage(image);
-                  } catch {
-                    setFailed(true);
-                    setMessage(
-                      "Não foi possível abrir a foto. Tente outra imagem.",
-                    );
-                  } finally {
-                    setProcessing(false);
-                  }
-                }}
-              />
-            </label>
-            {(photoUrl || photo) && !remove && (
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={pending || processing}
-                onClick={() => {
-                  setRemove(true);
-                  setPhoto(null);
-                  setPreview("");
-                }}
-              >
-                Remover foto
-              </Button>
-            )}
-            <small>
-              JPG, PNG ou WebP · até 10 MB. A imagem é reduzida automaticamente.
-            </small>
-          </div>
-        </div>
+        <ProfilePhotoField name={name} photoUrl={photoUrl} disabled={pending} onChange={(file, removed) => { setPhoto(file); setRemove(removed); }} onBusyChange={setProcessing} />
         <BirthDateField value={birth} onChange={setBirth} maxDate={maxDate} required={birthRequired} disabled={pending} />
         <fieldset className="vp-emergency">
           <legend>Contato de emergência (opcional)</legend>
@@ -186,33 +97,13 @@ export function ProfileForm({
         <Button
           type="submit"
           loading={pending}
-          disabled={processing || !!cropImage}
+          disabled={processing}
         >
           {pending ? "Salvando…" : "Salvar dados do cadastro"}
         </Button>
         {feedback}
         {success && <p role="status" className="vm-success">{success}</p>}
-        {message && (
-          <p
-            className={failed ? "volley-error" : "vm-success"}
-            role={failed ? "alert" : "status"}
-          >
-            {message}
-          </p>
-        )}
       </form>
-      {cropImage && (
-        <PhotoCropper
-          image={cropImage}
-          onCancel={() => setCropImage(null)}
-          onApply={(file) => {
-            setPhoto(file);
-            setPreview(URL.createObjectURL(file));
-            setRemove(false);
-            setCropImage(null);
-          }}
-        />
-      )}
     </>
   );
 }

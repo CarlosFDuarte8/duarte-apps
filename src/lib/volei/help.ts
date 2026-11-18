@@ -2,6 +2,8 @@ export const helpSections = [
   {
     title: "Inscrições e conferência de dados",
     items: [
+      ["Como solicito meu cadastro?", "Abra Meu cadastro e informe seu celular com DDD. Se o número ainda não estiver cadastrado, preencha nome, nascimento e dados da turma na própria tela. Não é preciso escolher um jogo. O cadastro fica aguardando aprovação do responsável e não reserva uma vaga."],
+      ["Qual é a idade mínima?", "É preciso ter 14 anos completos na data do cadastro, pelo horário de Brasília. Menores de 14 anos não podem se cadastrar ou fazer novas confirmações. Confira o ano de nascimento. Se uma data já salva estiver errada, corrija em Meu cadastro ou peça ajuda ao responsável."],
       ["Por que preciso conferir meu nascimento e minha turma?", "Antes da primeira confirmação após esta atualização, confira seu nascimento e informe se você é aluno, os dias e o horário da aula. A turma declarada depende da validação do responsável. Esses dados não aparecem na lista pública."],
       ["Quando posso confirmar presença?", "Entre com seu celular na página do jogo para consultar o horário de abertura da sua inscrição, sempre no horário de Brasília. Antes da abertura, a inscrição e a entrada na espera ficam indisponíveis. O horário pode variar conforme seu cadastro e a turma validada."],
       ["Posso perder uma vaga já confirmada por causa da prioridade?", "Vagas já confirmadas são preservadas. A preferência é aplicada na fila de espera, respeitando a ordem de inscrição dentro de cada faixa. Convidados dependem da liberação e aguardam depois dos membros."],

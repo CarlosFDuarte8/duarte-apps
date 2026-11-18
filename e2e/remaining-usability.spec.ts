@@ -84,7 +84,6 @@ test("offline registration preserves edits and retries only when explicitly requ
   await page.getByRole("button", { name: "Continuar com meu celular" }).click();
   await page.getByLabel("Seu nome completo").fill("Nome preservado");
   await page.getByLabel("Data de nascimento", { exact: true }).fill("1995-01-01");
-  await page.getByRole("button", { name: "Continuar com os dados da turma" }).click();
   await page.getByLabel("Você é aluno?", { exact: true }).selectOption("no");
   let writes = 0;
   let refreshes = 0;

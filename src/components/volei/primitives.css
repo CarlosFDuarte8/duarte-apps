@@ -1,4 +1,8 @@
 /* Components own appearance; screen styles only compose their layout. */
+.volley-required-mark { color: var(--vm-component-danger-ink); font-weight: 650; }
+.volley-member-access, .volley-membership-notice { display: grid; gap: var(--v-section-gap); min-width: 0; }
+.volley-member-access > *, .volley-membership-notice > * { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+.volley-membership-notice > [data-slot="button"] { justify-self: start; }
 .volley-app[data-ui="quadra"] {
   font-family: var(--v-font-family);
   font-size: var(--v-text-body);

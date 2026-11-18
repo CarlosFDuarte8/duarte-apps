@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { UserPlus } from "lucide-react";
 import { registerAdminParticipant, setAttendance } from "@/app/admin/volei-actions";
 import { Button } from "@/components/ui/button";
+import { PersonNameInput } from "./person-name-input";
 import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import { displayPhone } from "@/lib/volei/phone";
@@ -64,7 +65,7 @@ export function AdminParticipantForm({ eventId, members, sponsors, finalized }: 
           <label>Membro para incluir<NativeSelect required value={memberId} disabled={pending} onChange={event => setMemberId(event.target.value)}><option value="">Selecione um membro</option>{filtered.map(person => <option key={person.id} value={person.id}>{person.name}{person.phone ? ` · ${displayPhone(person.phone)}` : ""}</option>)}</NativeSelect></label>
           {!filtered.length && <p>Nenhum membro encontrado. Confira a busca ou escolha Novo cadastro de membro.</p>}
         </> : <>
-          <label>Nome completo do novo membro<Input required minLength={2} maxLength={100} value={name} disabled={pending} onChange={event => setName(event.target.value)} autoComplete="name" /></label>
+          <label>Nome completo do novo membro<PersonNameInput required minLength={2} maxLength={100} value={name} disabled={pending} onChange={setName} /></label>
           <PhoneField label="Celular com DDD" required value={phone} disabled={pending} onChange={setPhone} />
           <BirthDateField value={birthDate} onChange={setBirthDate} disabled={pending} />
           <p>O cadastro será aprovado pelo administrador e inscrito neste encontro. Se a pessoa já está cadastrada, use a busca para evitar duplicidade.</p>

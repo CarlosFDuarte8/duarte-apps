@@ -43,6 +43,7 @@ let noGame = false;
 let failEvents = false;
 let participationScenario = false;
 let joinAllowed = false;
+const registrationPhotos = new Map();
 function readBody(request, done) {
   let body = "";
   request.on("data", chunk => { body += chunk; });
@@ -57,6 +58,27 @@ const complaint = {
 };
 createServer((request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
+  if (url.pathname.startsWith("/storage/v1/object/volei-profiles/") && request.method === "POST") {
+    const path = url.pathname.slice("/storage/v1/object/volei-profiles/".length);
+    const chunks = [];
+    request.on("data", chunk => chunks.push(chunk));
+    request.on("end", () => {
+      registrationPhotos.set(path, Buffer.concat(chunks));
+      response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ Key: `volei-profiles/${path}` }));
+    });
+    return;
+  }
+  if (url.pathname === "/storage/v1/object/sign/volei-profiles" && request.method === "POST") {
+    readBody(request, input => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(input.paths.map(path => ({ path, signedURL: `/object/sign/volei-profiles/${path}?token=fixture`, error: null }))));
+    });
+    return;
+  }
+  if (url.pathname.startsWith("/storage/v1/object/sign/volei-profiles/")) {
+    const photo = registrationPhotos.get(url.pathname.slice("/storage/v1/object/sign/volei-profiles/".length));
+    response.writeHead(photo ? 200 : 404, { "Content-Type": "image/webp" }); response.end(photo); return;
+  }
   if (url.pathname === "/__test__/participation" && request.method === "POST") {
     readBody(request, input => {
       Object.assign(member, structuredClone(originalMember));
@@ -149,6 +171,8 @@ createServer((request, response) => {
       Object.assign(member, originalMember);
       birthScenario = !input.reset;
       participationScenario = false;
+      usabilityScenario = false;
+      noGame = !!input.noGame;
       if (birthScenario) {
         member.birth_date = input.birthDate ?? null;
         member.participation_reviewed_at = member.birth_date ? originalMember.participation_reviewed_at : null;
@@ -162,19 +186,23 @@ createServer((request, response) => {
     });
     return;
   }
-  if (birthScenario && ["volei_register_member_profile", "volei_register_participation_profile", "volei_review_and_join", "volei_phone_manage_profile", "volei_respond_profile"].some(name => url.pathname === `/rest/v1/rpc/${name}`)) {
+  if (birthScenario && ["volei_register_membership_photo", "volei_register_member_profile", "volei_register_participation_profile", "volei_review_and_join", "volei_phone_manage_profile", "volei_respond_profile"].some(name => url.pathname === `/rest/v1/rpc/${name}`)) {
     readBody(request, input => {
       if (input.p_birth_date) member.birth_date = input.p_birth_date;
-      const registration = url.pathname.endsWith("volei_register_member_profile") || url.pathname.endsWith("volei_register_participation_profile");
+      const withPhoto = url.pathname.endsWith("volei_register_membership_photo");
+      const registration = withPhoto || url.pathname.endsWith("volei_register_member_profile") || url.pathname.endsWith("volei_register_participation_profile");
       member.participation_reviewed_at = new Date().toISOString();
       if (registration) {
         Object.assign(member, { name: input.p_name, phone: input.p_phone, membership_status: "pending" });
         deviceBinding = input.p_secret_hash;
+        member.photo_path = input.p_photo_path ?? null;
+        member.requested_student_weekdays = input.p_days?.length ? input.p_days : null;
+        member.requested_student_class_time = input.p_class_time;
       } else {
         event.volei_attendance[0].status = input.p_action === "cancel" || ["nao_vai", "limpar"].includes(input.p_status) ? "nao_vai" : "confirmado";
       }
       response.writeHead(200, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(registration ? member.id : url.pathname.endsWith("volei_review_and_join") ? { joined: true, message: "Dados atualizados e presença confirmada." } : null));
+      response.end(JSON.stringify(withPhoto ? { id: member.id,photo_saved: true } : registration ? member.id : url.pathname.endsWith("volei_review_and_join") ? { joined: true, message: "Dados atualizados e presença confirmada." } : null));
     });
     return;
   }

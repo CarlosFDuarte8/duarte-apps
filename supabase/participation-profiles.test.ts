@@ -25,6 +25,9 @@ beforeAll(async () => {
     "202611170002_volei_birth_dates.sql", "202611170003_volei_admin_late_attendance.sql",
     "202611180003_volei_participation_profiles.sql",
     "202611180004_volei_registration_windows.sql",
+    "202611180005_volei_minimum_age.sql",
+    "202611180006_volei_signup_without_event.sql",
+    "202611180007_volei_registration_photo.sql",
   ]) await db.exec(await readFile(new URL(`./migrations/${file}`, import.meta.url), "utf8"));
   await db.exec(`insert into volei_admins values('${admin}');`);
 }, 60000);
@@ -37,9 +40,55 @@ const register = (days: number[] = [], time: string | null = null) => db.query<{
   "select volei_register_participation_profile($1,'Pessoa nova','+5561999991234',$2,'1995-01-01',$3::smallint[],$4::time) id", [event,secret,days,time]);
 const review = (days: number[] = [], time: string | null = null, hash: string | null = secret, access: string | null = null) => db.query<{ result: { joined: boolean; message: string } }>(
   "select volei_review_and_join($1,$2,$3,'1995-01-01',$4::smallint[],$5::time) result", [event,hash,access,days,time]);
+const requestWithoutGame = (phone = "+5561999991234", hash = secret, name = "Pessoa nova", birth = "1995-01-01") => db.query<{ id: string }>(
+  "select volei_register_participation_profile(null,$1,$2,$3,$4::date,'{2}'::smallint[],'17:00') id", [name,phone,hash,birth]);
 async function legacy(phone: string | null = "+5561999991234") {
   return (await db.query<{ id: string }>("insert into volei_members(name,phone,device_secret_hash,token,membership_status,birth_date) values('Pessoa antiga',$1,$2,$3,'approved','1995-01-01') returning id", [phone,secret,token])).rows[0].id;
 }
+
+it("cadastro independente funciona com agenda vazia, mantém aprovação pendente e não cria presença", async () => {
+  await db.exec("delete from volei_events");
+  const id = (await requestWithoutGame()).rows[0].id;
+  expect((await requestWithoutGame()).rows[0].id).toBe(id);
+  expect((await db.query("select membership_status,student_weekdays,requested_student_weekdays,requested_student_class_time::text from volei_members")).rows)
+    .toEqual([{ membership_status: "pending",student_weekdays: [],requested_student_weekdays: [2],requested_student_class_time: "17:00:00" }]);
+  expect((await db.query("select * from volei_attendance")).rows).toHaveLength(0);
+  expect((await db.query("select * from volei_events")).rows).toHaveLength(0);
+});
+it("cadastro sem jogo mantém as barreiras de idade, identidade e permissão", async () => {
+  await expect(requestWithoutGame(undefined,undefined,undefined,"2026-09-04")).rejects.toThrow(/14 anos completos/);
+  await requestWithoutGame();
+  await expect(requestWithoutGame(undefined,"c".repeat(64))).rejects.toThrow(/acesso original/);
+  await expect(requestWithoutGame("+5561999994321")).rejects.toThrow(/duplicate key/);
+  for (const role of ["anon","authenticated"]) {
+    await db.exec(`set role ${role}`);
+    await expect(requestWithoutGame()).rejects.toThrow(/permission denied/);
+    await db.exec("reset role");
+  }
+});
+
+it("foto e cadastro são vinculados juntos sem aprovar ou reservar vaga; repetição não substitui foto", async () => {
+  const path = "members/requests/00000000-0000-4000-8000-000000000010.webp";
+  const photo = (image: string) => db.query<{ result: { id: string;photo_saved: boolean } }>(
+    "select volei_register_membership_photo(null,'Pessoa nova','+5561999991234',$1,'1995-01-01','{}',null,$2) result",[secret,image]);
+  const first = (await photo(path)).rows[0].result;
+  expect(first.photo_saved).toBe(true);
+  expect((await photo(path)).rows[0].result).toEqual(first);
+  expect((await photo(path.replace("010.webp","011.webp"))).rows[0].result).toEqual({ id: first.id,photo_saved: false });
+  expect((await db.query("select membership_status,photo_path from volei_members")).rows).toEqual([{ membership_status: "pending",photo_path: path }]);
+  expect((await db.query("select * from volei_attendance")).rows).toHaveLength(0);
+});
+it("foto do cadastro recusa caminhos arbitrários e acesso direto pelo navegador", async () => {
+  const photo = (path: string | null) => db.query("select volei_register_membership_photo(null,'Pessoa nova','+5561999991234',$1,'1995-01-01','{}',null,$2)",[secret,path]);
+  for (const path of [null,"../../outra-foto.webp","members/outro-cadastro/foto.webp"])
+    await expect(photo(path)).rejects.toThrow(/Foto inválida/);
+  expect((await db.query("select * from volei_members")).rows).toHaveLength(0);
+  for (const role of ["anon","authenticated"]) {
+    await db.exec(`set role ${role}`);
+    await expect(photo(null)).rejects.toThrow(/permission denied/);
+    await db.exec("reset role");
+  }
+});
 
 it("registro exige dias e horário coerentes; declaração não aprova nem reserva vaga", async () => {
   for (const [days,time] of [[[2],null], [[7],"18:00"], [[],"18:00"]] as const)

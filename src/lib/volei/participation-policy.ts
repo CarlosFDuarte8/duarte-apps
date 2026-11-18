@@ -1,6 +1,6 @@
 import "server-only";
 import { weekdayOf, type VoleiMember } from "./domain";
-import { ageOn } from "./profile";
+import { ageOn, hasMinimumParticipantAge, minimumAgeMessage } from "./profile";
 import type { VoleiEvent } from "./domain";
 import type { AdmissionWindow } from "./admission";
 import { brasiliaDateTime } from "./time-zone";
@@ -37,6 +37,8 @@ export function admissionForEvent(event: VoleiEvent, member: AdmissionMember | n
   if (event.closed || event.presence_closed_at || event.date < day || now.getTime() > Date.parse(fallback))
     return { ...base, state: "closed", message: "Novas confirmações encerradas. Cancelamentos seguem disponíveis enquanto a chamada não for concluída." };
   if (!member) return { ...base, state: "identify", message: "Entre com seu celular para consultar o horário de abertura das suas inscrições." };
+  if (member.birth_date && !hasMinimumParticipantAge(member.birth_date, day))
+    return { ...base, state: "review", message: `${minimumAgeMessage} Para corrigir uma data já salva, abra Meu cadastro ou fale com o responsável.` };
   if (!member.birth_date || !member.participation_reviewed_at) return { ...base, closesAt: member.birth_date ? closesAt : fallback, state: "review", message: "Confira seu nascimento e os dados da turma antes de continuar." };
   if (now.getTime() > Date.parse(closesAt)) return { ...base, state: "closed", message: "Novas confirmações encerradas para este jogo. Cancelamentos seguem disponíveis enquanto a chamada não for concluída." };
   if (opensAt && now.getTime() < Date.parse(opensAt)) {

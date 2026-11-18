@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { saveOwnProfile } from "../profile-actions";
 import "@/components/volei/profile.css";
 import { PhoneAccessForm } from "@/components/volei/phone-access-form";
+import { MembershipNotice } from "@/components/volei/membership-notice";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Meu cadastro | Vôlei",
@@ -20,7 +21,7 @@ export default async function Page() {
   if (!player)
     return (
       <div className="vp-page">
-        <VolleyPageHeader eyebrow="SEU ESPAÇO NO GRUPO" title="Meu cadastro" description="Mantenha seus dados e sua identificação atualizados." />
+        <VolleyPageHeader eyebrow="SEU ESPAÇO NO GRUPO" title="Meu cadastro" description="Acesse seus dados ou solicite seu cadastro no grupo." />
         <PhoneAccessForm />
       </div>
     );
@@ -30,6 +31,7 @@ export default async function Page() {
       <VolleyPageHeader eyebrow="SEU ESPAÇO NO GRUPO" title="Meu cadastro" description="Sua identificação, foto e contato de emergência." actions={<Button asChild variant="outline"><Link href="/volei">Voltar para os jogos</Link></Button>} />
       <VolleyCard as="section">
         <VolleySectionHeader title={person.name} description={displayPhone(person.phone)} />
+        <MembershipNotice status={person.membership_status} />
         {canSubmitComplaint(player) && (
           <Button asChild variant="outline">
             <Link href="/volei/relatar">

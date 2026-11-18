@@ -5,6 +5,7 @@ import { VolleyCard } from "@/components/volei/page-frame";
 
 import { StudentFields } from "./student-fields";
 import { BirthDateField } from "./birth-date-field";
+import { PersonNameInput } from "./person-name-input";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -17,7 +18,6 @@ import {
   Users,
   SlidersHorizontal,
 } from "lucide-react";
-import { Input } from "@/components/ui/input";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -39,7 +39,7 @@ import { PhoneInput } from "./phone-input";
 import { useRun } from "./use-run";
 import { LinkPending } from "./link-pending";
 import { PersonAvatar } from "./person-avatar";
-import { ageLabel, ageOn } from "@/lib/volei/profile";
+import { ageLabel, ageOn, hasMinimumParticipantAge } from "@/lib/volei/profile";
 import "./management.css";
 import "./volei.css";
 import "./members.css";
@@ -80,6 +80,7 @@ function sortValue(member: VoleiMember, column: SortColumn) {
 function MemberStatus({ member }: { member: VoleiMember }) {
   return (
     <span className="vm-member-statuses">
+      {member.birth_date && !hasMinimumParticipantAge(member.birth_date) && <Badge variant="destructive">Nascimento: conferir idade mínima</Badge>}
       {member.membership_status === "pending" ? (
         <Badge variant="outline" className="vm-status-pending">
           Aprovação pendente
@@ -124,6 +125,7 @@ function matchesGroup(member: VoleiMember, group: string) {
     case "minors": return age !== null && age < 18;
     case "adults": return age !== null && age >= 18;
     case "missing-birth": return age === null;
+    case "invalid-age": return !!member.birth_date && !hasMinimumParticipantAge(member.birth_date);
     case "student-class-pending": return member.requested_student_weekdays != null || (!!member.student_weekdays?.length && !member.student_class_time);
     default: return true;
   }
@@ -246,10 +248,10 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
             <div className="vm-create-fields">
               <label>
                 Nome completo
-                <Input
+                <PersonNameInput
                   autoFocus
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={setName}
                   maxLength={100}
                   required
                   placeholder="Nome e sobrenome"
@@ -326,6 +328,7 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
                 <option value="minors">Menores de 18 anos</option>
                 <option value="adults">18 anos ou mais</option>
                 <option value="missing-birth">Nascimento não informado</option>
+                <option value="invalid-age">Nascimento: conferir idade mínima</option>
               </NativeSelect>
             </label>
             <label>

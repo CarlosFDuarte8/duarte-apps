@@ -29,6 +29,8 @@ import {
   reviewMembership,
 } from "@/app/admin/volei-actions";
 import type { VoleiMember } from "@/lib/volei/domain";
+import { formatPersonName } from "@/lib/volei/person-name";
+import { PersonNameInput } from "./person-name-input";
 import type { PointLogRow } from "@/lib/volei/repository";
 import { useRun } from "./use-run";
 import "./volei.css";
@@ -48,7 +50,7 @@ export function MemberEditor({
 }) {
   const { run, pending, feedback } = useRun();
   const router = useRouter();
-  const [contactName, setContactName] = useState(member.name);
+  const [contactName, setContactName] = useState(formatPersonName(member.name));
   const [phone, setPhone] = useState(member.phone ?? "");
   const [contactSaved, setContactSaved] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
@@ -166,10 +168,10 @@ export function MemberEditor({
             <div className="sc-fields">
               <label>
                 Nome
-                <Input
+                <PersonNameInput
                   value={contactName}
-                  onChange={(e) => {
-                    setContactName(e.target.value);
+                  onChange={(value) => {
+                    setContactName(value);
                     setContactSaved(false);
                   }}
                   required

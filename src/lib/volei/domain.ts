@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatPersonName } from "./person-name";
 
 export type AttendanceStatus =
   | "confirmado"
@@ -83,7 +84,8 @@ export const memberNameSchema = z
   .string()
   .trim()
   .min(1, "Informe o nome.")
-  .max(100);
+  .max(100)
+  .overwrite(formatPersonName);
 export const reasonSchema = z
   .string()
   .trim()

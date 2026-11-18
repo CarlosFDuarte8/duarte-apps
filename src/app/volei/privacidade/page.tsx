@@ -105,6 +105,7 @@ export default function Page() {
           <p>
             O nascimento ajuda a administração a reconhecer participantes menores
             de 18 anos. Essa informação não é divulgada nas listas públicas.
+            A participação exige 14 anos completos na data do cadastro.
             Preencher o cadastro não substitui a autorização de um responsável
             legal quando ela for necessária para participar das atividades.
           </p>

@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { ageOn, birthDateSchema, requiredBirthDateSchema, emergencyContactSchema } from "./profile";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ageOn, birthDateSchema, requiredBirthDateSchema, emergencyContactSchema, hasMinimumParticipantAge, latestParticipantBirthDate, minimumAgeMessage } from "./profile";
 describe("Idade do participante", () => {
   it("normaliza telefone de emergência e exige nome com telefone", () => {
     expect(
@@ -46,5 +46,34 @@ describe("Idade do participante", () => {
       expect(requiredBirthDateSchema.safeParse(value).success).toBe(false);
     }
     expect(requiredBirthDateSchema.parse("2008-02-29")).toBe("2008-02-29");
+  });
+});
+
+describe("Idade mínima de 14 anos no cadastro", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("aceita o aniversário de 14 anos e rejeita até a véspera, sem antecipar pelo jogo", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-18T15:00:00Z"));
+    expect(latestParticipantBirthDate()).toBe("2012-11-18");
+    expect(requiredBirthDateSchema.safeParse("2012-11-18").success).toBe(true);
+    expect(requiredBirthDateSchema.safeParse("2012-11-19").success).toBe(false);
+    expect(requiredBirthDateSchema.safeParse("2026-09-04").error?.issues[0].message).toBe(minimumAgeMessage);
+    expect(birthDateSchema.safeParse("2026-09-04").success).toBe(false);
+    expect(birthDateSchema.parse("")).toBeNull();
+  });
+
+  it("espera meia-noite em Brasília, mesmo que a data UTC já tenha virado", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-11-18T02:59:59Z"));
+    expect(hasMinimumParticipantAge("2012-11-18")).toBe(false);
+    vi.setSystemTime(new Date("2026-11-18T03:00:00Z"));
+    expect(hasMinimumParticipantAge("2012-11-18")).toBe(true);
+  });
+
+  it("trata 29 de fevereiro sem criar um limite inválido no calendário", () => {
+    expect(latestParticipantBirthDate("2028-02-29")).toBe("2014-02-28");
+    expect(hasMinimumParticipantAge("2012-02-29", "2026-02-28")).toBe(false);
+    expect(hasMinimumParticipantAge("2012-02-29", "2026-03-01")).toBe(true);
   });
 });
