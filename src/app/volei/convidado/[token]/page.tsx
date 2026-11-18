@@ -4,6 +4,7 @@ import { guestByProfileToken } from "@/lib/volei/repository";
 import { today, formatDate } from "@/lib/volei/domain";
 import { ProfileForm } from "@/components/volei/profile-form";
 import { saveGuestProfile } from "../../profile-actions";
+import { guestStandbyNotice } from "@/lib/volei/guest-policy";
 import "@/components/volei/profile.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -30,8 +31,8 @@ export default async function Page({
         </p>
         <p>
           {guest.status === "confirmado"
-            ? "Sua participação está confirmada na lista do dia."
-            : "Você está aguardando uma vaga. O cadastro não confirma sua participação; membros têm prioridade."}
+            ? "O administrador liberou sua participação no jogo."
+            : guestStandbyNotice}
         </p>
         <ProfileForm
           emergency={guest}

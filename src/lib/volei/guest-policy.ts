@@ -1,0 +1,1 @@
+export const guestStandbyNotice = "Membros têm prioridade. Convidados só jogam após a saída de um membro, com vaga disponível e liberação do administrador. Estar na lista da portaria não garante participação no jogo.";

@@ -164,15 +164,17 @@ export async function publicLeaderboard() {
   return (data ?? []) as { name: string; points: number }[];
 }
 
-const publicEventColumns = `${eventColumns}, volei_attendance(member_id,status,registered_at,confirmed_at,queue_order, volei_members(name,birth_date,student_weekdays,student_class_time,is_active,blocked,membership_status)), volei_guests(id,member_id,name,status,registered_at,confirmed_at,queue_order)`;
+const publicEventColumns = `${eventColumns}, volei_attendance(member_id,status,registered_at,confirmed_at,queue_order, volei_members(name,birth_date,student_weekdays,student_class_time,is_active,blocked,membership_status)), volei_guests(id,member_id,name,status,registered_at,confirmed_at,queue_order), volei_court_sessions(arrivals:state->arrivals)`;
 
 function presentPublicEvent(row: unknown) {
   const {
     volei_attendance: rows,
     volei_guests: guests,
+    volei_court_sessions: court,
     ...event
   } = row as unknown as VoleiEvent & {
     volei_guests: GuestRow[];
+    volei_court_sessions?: { arrivals?: { key: string; departedAt?: string | null }[] } | { arrivals?: { key: string; departedAt?: string | null }[] }[] | null;
     volei_attendance: {
       member_id: string;
       status: AttendanceStatus;
@@ -193,9 +195,13 @@ function presentPublicEvent(row: unknown) {
   };
   const eligible = rows.filter(row => row.volei_members && row.volei_members.is_active !== false && !row.volei_members.blocked && !["pending", "rejected"].includes(row.volei_members.membership_status ?? ""));
   const allowed = new Set(eligible.map(row => row.member_id));
+  const arrivals = (Array.isArray(court) ? court[0] : court)?.arrivals ?? [];
+  const departed = new Set(arrivals.filter(person => person.departedAt != null).map(person => person.key));
   return {
     event,
-    guests: (guests ?? []).filter(guest => allowed.has(guest.member_id)),
+    occupied: eligible.filter(row => row.status === "confirmado" && !departed.has(`m:${row.member_id}`)).length
+      + (guests ?? []).filter(guest => allowed.has(guest.member_id) && guest.status === "confirmado" && !departed.has(`g:${guest.id}`)).length,
+    guests: (guests ?? []).filter(guest => allowed.has(guest.member_id)).map(guest => ({ ...guest, departed: departed.has(`g:${guest.id}`) })),
     attendance: eligible
       .sort(
         (a, b) =>
@@ -211,6 +217,7 @@ function presentPublicEvent(row: unknown) {
         registered_at: r.registered_at,
         confirmed_at: r.confirmed_at ?? null,
         student: !!r.volei_members?.student_weekdays?.length,
+        departed: departed.has(`m:${r.member_id}`),
       })),
   };
 }

@@ -20,6 +20,12 @@ O padrão atende às rotas `/volei` e `/admin/volei`. `VoleiShell` fornece a nav
 
 A folha de impressão da portaria e o placar em tela cheia preservam seu formato específico. Não remova os estilos de impressão ao ajustar a apresentação na tela.
 
+## Membros e convidados
+
+`guestStandbyNotice` concentra a regra apresentada no jogo, cadastro do convidado e impressão. Incluir um convidado sempre mantém a espera; nem a atualização pública nem a inclusão administrativa de membros promovem convidados. `GuestReleasePanel` usa `volei_admin_release_guest`, que exige administrador, dia do jogo, horário mínimo configurado, saída de membro registrada na quadra, vaga física e ausência de membros aguardando. O banco também protege alterações diretas de status. A lista pública separa convidados, e a ocupação desconta quem já saiu sem apagar o histórico de confirmação.
+
+A portaria inclui convidados na tabela separada, com o aviso de participação condicionada; isso não confirma vaga para jogar. As linhas manuais continuam completando 18 nomes contando os convidados. A migration `202611180008` corrige convidados confirmados prematuramente em jogos atuais/futuros sem chegadas registradas e aproveita as vagas para membros já na espera, preservando inscrições e histórico de jogos iniciados/concluídos.
+
 ## Validação
 
 Execute `npm run typecheck`, `npm test` e `npm run test:e2e`. Os testes de navegador usam o Supabase simulado em `e2e/supabase-fixture.mjs`; as credenciais fictícias e a sessão de administrador desse servidor não concedem acesso ao ambiente real.

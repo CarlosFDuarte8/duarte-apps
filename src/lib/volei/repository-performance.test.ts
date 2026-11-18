@@ -77,6 +77,14 @@ it("invalid game IDs do not trigger database work", async () => {
   expect(f.reads).toHaveLength(0);
   expect(f.syncs).toHaveLength(0);
 });
+it("counts physical places after departures without exposing court state or removing attendance history", async () => {
+  const f = fixture();
+  Object.assign(f.rows[0], { volei_court_sessions: { arrivals: [{ key: "m:a", departedAt: "2026-11-04T22:00:00Z" }] } });
+  const game = await f.api.publicEvent(id(1)) as { occupied: number; attendance: { member_id: string; status: string; departed: boolean }[]; guests: unknown[] };
+  expect(game.occupied).toBe(2); // one member plus the replacement guest
+  expect(game.attendance.find(person => person.member_id === "a")).toMatchObject({ status: "confirmado", departed: true });
+  expect(JSON.stringify(game)).not.toMatch(/arrivals|volei_court_sessions|22:00:00/);
+});
 it("queue positions follow public priority, exclude unavailable members and keep a separate guest queue", async () => {
   const f = fixture();
   f.rows[0].volei_attendance = [

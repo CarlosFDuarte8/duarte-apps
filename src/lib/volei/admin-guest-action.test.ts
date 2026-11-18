@@ -19,6 +19,7 @@ function fixture(
   const invalidations: string[] = [];
   const exports: {
     addMember?: (name: string, phone: string, enrollment: unknown, birthDate?: string) => Promise<{ error: string }>;
+    releaseAdminGuest?: (event: string, guest: string) => Promise<{ error: string }>;
     addAdminGuest?: (
       event: string,
       member: string,
@@ -75,7 +76,7 @@ function fixture(
       },
     },
   );
-  return { add: exports.addAdminGuest!, addMember: exports.addMember!, calls, invalidations };
+  return { add: exports.addAdminGuest!, release: exports.releaseAdminGuest!, addMember: exports.addMember!, calls, invalidations };
 }
 
 it("requires birth date for administrative registrations and preserves authorization", async () => {
@@ -116,6 +117,19 @@ it("requires admin and validates identifiers and name before writing", async () 
   expect((await api.add("invalid", id(2), "Visitante")).error).not.toBe("");
   expect((await api.add(id(1), id(2), "   ")).error).not.toBe("");
   expect(api.calls).toHaveLength(0);
+});
+it("requires admin and valid IDs for the explicit guest release, preserving database refusal reasons", async () => {
+  const denied = fixture(null, false);
+  await expect(denied.release(id(1),id(2))).rejects.toThrow(/restrito/);
+  expect(denied.calls).toHaveLength(0);
+  const api = fixture();
+  expect((await api.release("invalid",id(2))).error).toBeTruthy();
+  expect(api.calls).toHaveLength(0);
+  expect(await api.release(id(1),id(2))).toEqual({ error: "" });
+  expect(api.calls).toEqual([{ method: "volei_admin_release_guest", args: { p_event: id(1), p_guest: id(2) } }]);
+  const blocked = fixture({ code: "P0001", message: "Há membros aguardando uma vaga." });
+  expect(await blocked.release(id(1),id(2))).toEqual({ error: "Há membros aguardando uma vaga." });
+  expect(blocked.invalidations).toHaveLength(0);
 });
 it("explains missing server support and never retries an uncertain write", async () => {
   const missing = fixture({ code: "PGRST202" });

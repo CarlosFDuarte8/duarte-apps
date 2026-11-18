@@ -156,6 +156,13 @@ export async function addAdminGuest(
   };
 }
 
+export async function releaseAdminGuest(eventId: string, guestId: string): Promise<Result> {
+  const { client } = await requireAdmin();
+  if (!id.safeParse(eventId).success || !id.safeParse(guestId).success) return { error: "Convidado inválido." };
+  const { error } = await client.rpc("volei_admin_release_guest", { p_event: eventId, p_guest: guestId });
+  return done(error);
+}
+
 export async function addMember(
   name: string,
   phone = "",

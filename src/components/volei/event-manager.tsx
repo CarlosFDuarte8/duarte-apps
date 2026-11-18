@@ -62,8 +62,8 @@ export function EventManager({
   const confirmedNames = members
     .filter((m) => statusOf.get(m.id) === "confirmado")
     .map((m) => m.name);
-  const confirmedGuests = buildGateList(members, [], guests);
-  const text = buildWhatsAppText(event, confirmedNames, confirmedGuests);
+  const listedGuests = buildGateList(members, [], guests);
+  const text = buildWhatsAppText(event, confirmedNames, listedGuests);
   const localInput = (value?: string | null) =>
     value
       ? new Intl.DateTimeFormat("sv-SE", {
@@ -150,7 +150,7 @@ export function EventManager({
               />
             </label>
             <label>
-              Liberar convidados a partir de (Brasília)
+              Horário mínimo para liberar convidados (Brasília)
               <Input
                 type="datetime-local"
                 name="guests_open_at"
@@ -241,7 +241,7 @@ export function EventManager({
               type="button"
               className="sc-btn"
               onClick={() => copy(text)}
-              disabled={confirmedNames.length + confirmedGuests.length === 0}
+              disabled={confirmedNames.length + listedGuests.length === 0}
             >
               {copied ? "Copiado ✓" : "Copiar lista"}
             </Button>

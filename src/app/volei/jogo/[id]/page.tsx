@@ -28,9 +28,7 @@ export default async function Page({
   const { event, attendance, guests } = game;
   const open = isEventOpen(event);
   const admission = admissionForEvent(event, player);
-  const confirmed =
-    attendance.filter((p) => p.status === "confirmado").length +
-    guests.filter((p) => p.status === "confirmado").length;
+  const confirmed = game.occupied;
   const reserved = attendance.filter((p) => p.status === "reservado").length;
   const ownGuest = player
     ? await serviceClient()

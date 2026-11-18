@@ -1,6 +1,7 @@
 import type { buildGateList } from "@/lib/volei/gate-list";
 import * as React from "react";
 import { BlankPrintRows } from "./blank-print-rows";
+import { guestStandbyNotice } from "../../lib/volei/guest-policy";
 
 type Rows = ReturnType<typeof buildGateList>;
 
@@ -39,7 +40,7 @@ export function GateListTables({ rows }: { rows: Rows }) {
               <td>
                 {person.name}
                 {person.type === "Convidado" && (
-                  <small>Responsável: {person.responsible}</small>
+                  <><small>Responsável: {person.responsible}</small><small>{person.waitingForRelease ? "Aguarda liberação para jogar" : "Liberado para jogar"}</small></>
                 )}
               </td>
               <td aria-label="Espaço para assinatura">&nbsp;</td>
@@ -60,7 +61,7 @@ export function GateListTables({ rows }: { rows: Rows }) {
   return (
     <>
       {members.length > 0 && section("Membros", members, 0)}
-      {guests.length > 0 && section("Convidados", guests, members.length)}
+      {guests.length > 0 && <><p className="gate-guest-notice"><strong>Convidados — participação condicionada.</strong> {guestStandbyNotice}</p>{section("Convidados", guests, members.length)}</>}
       {blankLines > 0 && section("Preenchimento manual", [], rows.length, blankLines)}
     </>
   );

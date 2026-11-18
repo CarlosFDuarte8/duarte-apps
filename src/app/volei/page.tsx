@@ -25,12 +25,10 @@ export default async function Page() {
     <VolleyDashboard
       month={currentMonth()}
       groupInvite={<WhatsAppGroupCard group={group} />}
-      items={events.map(({ event, attendance, guests }) => ({
+      items={events.map(({ event, attendance, guests, occupied }) => ({
         event,
         admission: admissionForEvent(event, player),
-        confirmed:
-          attendance.filter((p) => p.status === "confirmado").length +
-          guests.filter((p) => p.status === "confirmado").length,
+        confirmed: occupied,
         reserved: attendance.filter((p) => p.status === "reservado").length,
         waiting: attendance.filter((p) => p.status === "espera").length,
         guestsWaiting: guests.filter((p) => p.status === "espera").length,

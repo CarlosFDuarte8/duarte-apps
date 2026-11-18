@@ -30,7 +30,7 @@ export default async function Page({
   const rows = buildGateList(members, found.attendance, found.guests);
   return (
     <div className="gate-page">
-      <div className="gate-actions"><VolleyPageHeader eyebrow="CONTROLE DE ACESSO" title="Lista da portaria" description="Somente confirmados aprovados e convidados confirmados. Reservas e lista de espera não autorizam entrada." actions={<> <Button asChild variant="outline">
+      <div className="gate-actions"><VolleyPageHeader eyebrow="CONTROLE DE ACESSO" title="Lista da portaria" description="Membros confirmados e convidados inscritos. Os convidados aguardam liberação para jogar após a saída de membros." actions={<> <Button asChild variant="outline">
           <Link href={`/admin/volei/${id}`}>← Voltar ao jogo</Link>
         </Button>
 <PrintGateList /> </>} /></div>
@@ -51,12 +51,13 @@ export default async function Page({
           <WhatsAppGroupPrint group={group} />
         </header>
         <GateListTables rows={rows} />
-        {!rows.length && <p>Nenhum participante confirmado para este dia.</p>}
+        {!rows.length && <p>Nenhum membro confirmado ou convidado inscrito para este dia.</p>}
         <footer>
-          <strong>Total autorizado: {rows.length} pessoas</strong>
+          <strong>Total na lista da portaria: {rows.length} pessoas</strong>
           <p>
-            Conferir o nome completo antes de autorizar a entrada. Pessoas na
+            Conferir o nome completo antes de autorizar a entrada. Membros na
             espera ou com reserva não confirmada não constam nesta relação.
+            Convidados constam separados e não têm vaga garantida no jogo.
           </p>
           <p>
             Responsável pela conferência: ____________________________________

@@ -1,5 +1,6 @@
 "use client";
 import { personInitials } from "@/lib/volei/person-name";
+import { guestStandbyNotice } from "@/lib/volei/guest-policy";
 import { VolleyCard, VolleySectionHeader } from "@/components/volei/page-frame";
 
 import { MemberAccessForm } from "./member-access-form";
@@ -164,8 +165,8 @@ export function GameResponse({
                         <strong>{mine.guest!.name}</strong>
                         <span>
                           {mine.guest!.status === "confirmado"
-                            ? "Confirmado · consta na portaria"
-                            : "Aguardando vaga · membros têm prioridade"}
+                            ? "Liberado pelo administrador para jogar"
+                            : "Consta na portaria · aguarda saída de membro e liberação para jogar"}
                         </span>
                         {mine.guest!.status === "espera" && <QueuePosition position={mine.guest!.queuePosition} guest />}
                       </div>
@@ -221,9 +222,7 @@ export function GameResponse({
                       <div className="game-notice is-warning">
                         <VolleyIcon name="users" />
                         <p>
-                          <strong>Membros têm prioridade.</strong> O convidado
-                          aguarda liberação e só poderá entrar se estiver
-                          confirmado na lista do dia.
+                          {guestStandbyNotice}
                         </p>
                       </div>
                       <label>

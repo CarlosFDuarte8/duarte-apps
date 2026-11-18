@@ -10,6 +10,7 @@ import { GameRoster } from "@/components/volei/game-roster";
 import { formatDate } from "@/lib/volei/domain";
 import { Button } from "@/components/ui/button";
 import { AdminParticipantForm } from "@/components/volei/admin-participant-form";
+import { GuestReleasePanel } from "@/components/volei/guest-release-panel";
 
 export default async function Page({
   params,
@@ -75,6 +76,7 @@ export default async function Page({
           .map(({ id, name }) => ({ id, name }))
           .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))}
       />
+      <GuestReleasePanel eventId={id} finalized={!!found.event.presence_closed_at} guests={found.guests.filter(guest => ["confirmado", "espera"].includes(guest.status)).map(guest => ({ id: guest.id, name: guest.name, status: guest.status, responsible: members.find(member => member.id === guest.member_id)?.name ?? "Responsável" }))} />
       <EventManager
         event={found.event}
         members={members}

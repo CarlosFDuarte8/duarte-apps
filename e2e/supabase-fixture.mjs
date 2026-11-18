@@ -136,6 +136,7 @@ createServer((request, response) => {
       event.directions_url = input.directionsURL ?? null;
       if (input.membershipStatus) member.membership_status = input.membershipStatus;
       if (input.status === "espera") { event.volei_guests = [structuredClone(guest)]; }
+        if (input.guestScenario) { event.volei_guests = [structuredClone(guest)]; }
       if (input.listScenario) {
         event.volei_attendance[0].checked_in_at = `${date}T18:00:00Z`;
         event.volei_guests = [{ ...structuredClone(guest), status: "confirmado", checked_in_at: null }];
@@ -143,6 +144,13 @@ createServer((request, response) => {
       if (input.finalized) { event.presence_closed_at = `${date}T23:00:00Z`; event.closed = true; }
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end("{}");
+    });
+    return;
+  }
+  if (usabilityScenario && url.pathname === "/rest/v1/rpc/volei_admin_release_guest") {
+    readBody(request, () => {
+      response.writeHead(400, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ code: "P0001", message: "O convidado só pode jogar após a saída de um membro registrada na quadra." }));
     });
     return;
   }
