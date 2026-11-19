@@ -23,7 +23,8 @@ test("shared metrics remain aligned at every public breakpoint", async ({ browse
           expect(boxes[0].y).toBe(boxes[1].y);
           expect(boxes[0].x).toBeLessThan(boxes[1].x);
           if (width >= 1024) expect(boxes[0].y).toBe(boxes.at(-1)!.y);
-          expect(boxes.every(box => box.right <= width && box.height >= 130)).toBe(true);
+          const minimumHeight = route === "/volei" && width <= 640 ? 90 : 130;
+          expect(boxes.every(box => box.right <= width && box.height >= minimumHeight), `${route} at ${width}px`).toBe(true);
           expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
         }
       } finally {

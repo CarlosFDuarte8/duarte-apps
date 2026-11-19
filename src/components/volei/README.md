@@ -11,6 +11,10 @@ O padrão atende às rotas `/volei` e `/admin/volei`. `VoleiShell` fornece a nav
 - `VolleyMetric`: indicador comum, com opções de link, filtro por clique, ícone e tom.
 - `VolleyMetrics`: grade responsiva dos indicadores; mantém as mesmas colunas e espaçamentos nas diferentes telas.
 - `Button`, `Input`, `NativeSelect`, `Textarea` e `InputGroup`: controles compartilhados. `Button` oferece `loading`/`loadingText`, `variant` e `size`; `PhoneInput` mantém a formatação internacional.
+- `VolleyFilterSheet`: painel lateral com Sheet do shadcn, foco e teclado do Radix, campos roláveis e rodapé fixo. O portal recebe os mesmos tokens e controles da área, sem criar outro `main`. Alterações só são aplicadas pelo botão; fechar descarta a seleção temporária.
+- `VolleyIconLink`: ação por ícone com Tooltip do shadcn e nome acessível. Envolva a lista em um único `TooltipProvider`. Os wrappers preservam `data-slot="button"` nos triggers para manter a aparência dos controles compartilhados.
+
+`MemberListControls` mantém busca e ordenação na barra, filtros avançados no painel e seleções removíveis ao lado da contagem. `member-list.ts` centraliza busca, filtros e ordenação sem alterar os dados recebidos. O filtro de aula é independente da preferência de jogo: por padrão considera dias validados e declarados; **Turma validada** exige horário conferido e nenhuma alteração pendente; **Aguardando validação** considera a declaração atual (ou a turma antiga sem horário). Os dados de turma continuam exclusivos do administrador principal.
 
 ## Medidas e temas
 
@@ -26,7 +30,33 @@ A folha de impressão da portaria e o placar em tela cheia preservam seu formato
 
 A portaria inclui convidados na tabela separada, com o aviso de participação condicionada; isso não confirma vaga para jogar. As linhas manuais continuam completando 18 nomes contando os convidados. A migration `202611180008` corrige convidados confirmados prematuramente em jogos atuais/futuros sem chegadas registradas e aproveita as vagas para membros já na espera, preservando inscrições e histórico de jogos iniciados/concluídos.
 
-## Validação
+## Acessos e perfis
+
+`/admin/volei/acessos` permite ao responsável criar perfis e escolher tarefas de inscrições, chamada, quadra, convidados, impressão, aprovação e ativação/inativação de membros. A migration `202611180009_volei_access_profiles.sql` cria os perfis iniciais Gestão da quadra, Portaria e Aprovação de membros, sem conceder acesso automaticamente.
+
+Escolha um membro aprovado e ativo, um perfil e seu e-mail pessoal. Contas novas recebem um link individual para definir senha em `/volei/ativar-acesso`; o responsável copia e compartilha o link, sem envio automático de e-mail. Contas existentes usam a senha atual. **Gerar novo link** renova o convite ou permite redefinir a senha. Depois, o auxiliar entra em `/volei/entrar` com a própria conta.
+
+`permissions.ts` centraliza o catálogo, `access.ts` valida a sessão e `management-data.ts` recebe consultas limitadas do banco. As rotas ficam no grupo `(volley-access)`, separado das escalas, preservando as URLs. Menu e ações seguem as permissões, e o banco também valida cada operação. Suspender perfil, revogar acesso, inativar ou bloquear o membro retira as permissões de sessões já abertas. Perfis e alterações de situação são auditados.
+
+Auxiliares não recebem dados pessoais, contatos de emergência, credenciais ou acesso às escalas. Configurações, pontos, criação/exclusão de cadastros e jogos e gestão de perfis continuam exclusivos do responsável. Não amplie `is_volei_admin()` para incluir auxiliares. Ações operacionais usam `volei_has_permission` e mantêm as regras de capacidade, prioridade e liberação de convidados.
+
+## Central de avisos
+
+`/admin/volei/avisos` permite ao responsável publicar, programar por data, arquivar e editar avisos gerais, para menores, somente membros, somente convidados ou pessoas selecionadas. Os dois primeiros públicos aparecem na central pública; os demais são privados e nunca vão para impressão ou quadra. `volei_notice_recipients` associa destinatários sem enviar a lista de pessoas nos DTOs públicos/pessoais. Cada edição mantém um snapshot em `volei_notice_versions`; a ciência fica vinculada ao membro e à versão exata, com data. A leitura nunca confirma presença. Um aviso sobre suspensão não altera o bloqueio do membro, que continua sendo uma ação administrativa separada.
+
+`NoticeEditor` carrega Tiptap somente na administração, com SSR desativado no editor para preservar a hidratação. O texto aceita negrito, itálico, sublinhado, subtítulos, listas, links HTTPS e caminhos da área de vôlei, incluindo um atalho para `/volei/meu-cadastro`. `rich-text.ts` limita estrutura, tamanho e links; `NoticeRichText` renderiza elementos React, sem injetar HTML. `body_document` guarda a formatação; `body` é derivado no servidor/banco para compatibilidade com avisos antigos. Prévia, feed, cadastro e impressão compartilham o renderer.
+
+Convidados recebem avisos informativos no acesso pessoal de cadastro e em `/volei/convidado/[token]/avisos`. A segunda rota continua disponível depois do encontro; a validade da edição do perfil não muda. O administrador pode copiar esse link no cadastro do convidado. É um acesso por posse do link: compartilhe apenas com o destinatário. A sessão do patrocinador, sozinha, não dá acesso aos avisos. Seleções de convidados correspondem à inscrição em um encontro, identificada no seletor. Avisos não aprovam membros nem liberam convidados para jogar. A migration `202611180011_volei_notice_editor_recipients.sql` adiciona essa segmentação e protege leitura, ciência e impressão no banco.
+
+Links legados de membros deixam de abrir dados pessoais e avisos depois que o cadastro passa a usar celular: a rota encaminha para Meu cadastro, que exige o navegador vinculado. Cadastros sem celular continuam usando o token individual como antes.
+
+Os modos são **Somente informar**, **Exigir ciência** e **Exigir ciência e conferência presencial** (apenas membros menores). A migration `202611180010_volei_notices.sql` publica inicialmente só uma orientação informativa para os menores procurarem a organização ao chegar. Nenhuma exigência de documento é ativada por padrão. O link opcional da declaração deve ser HTTPS e pode ser preenchido depois da definição com a direção.
+
+`NoticeFeed` reutiliza cards, títulos, checkbox e botões da área, aparece nos jogos, no cadastro identificado e em `/volei/avisos`. `BirthRegistrationNotices` mostra orientações no formulário depois do nascimento; o endpoint público retorna somente os textos publicados em vigor. A sessão verificada recebe sua própria situação de leitura, sem expor a idade de outros participantes. `NoticePrint` inclui apenas as instruções públicas marcadas para a folha da portaria. Esses avisos destacados também aparecem no controle da quadra em modo de consulta, sem registrar a ciência do participante pela conta do operador.
+
+As exigências são verificadas no banco em `volei_respond`, na promoção de filas e em um trigger de confirmação. Confirmados anteriores não são removidos; cancelamento e correções de chamada continuam disponíveis. Conferências de responsável são invalidadas quando o nascimento muda. Convidados continuam sujeitos à liberação manual existente; estes controles automáticos de cadastro são para membros. Auxiliares não recebem os registros de conferência ou permissão para publicar avisos.
+
+## Validação dos avisos
 
 Execute `npm run typecheck`, `npm test` e `npm run test:e2e`. Os testes de navegador usam o Supabase simulado em `e2e/supabase-fixture.mjs`; as credenciais fictícias e a sessão de administrador desse servidor não concedem acesso ao ambiente real.
 

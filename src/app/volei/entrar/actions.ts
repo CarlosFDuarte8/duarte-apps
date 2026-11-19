@@ -14,10 +14,11 @@ export async function loginVolei(_state: string, form: FormData) {
   const client = await sessionClient();
   const { error } = await client.auth.signInWithPassword(parsed.data);
   if (error) return "Não foi possível entrar. Confira seu e-mail e senha.";
-  const { data: owner, error: permissionError } =
-    await client.rpc("is_volei_admin");
-  if (permissionError || !owner)
-    return "Esta conta não tem acesso ao painel do vôlei. Verifique a permissão de responsável no Supabase.";
+  const { data: access, error: permissionError } = await client.rpc("volei_access_context");
+  if (permissionError || !access || (!access.owner && !access.permissions?.length)) {
+    await client.auth.signOut();
+    return "Esta conta não tem acesso ao painel do vôlei. Peça ao administrador para conferir seu perfil de acesso.";
+  }
   redirect("/admin/volei");
 }
 export async function logoutVolei() {

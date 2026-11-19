@@ -3,6 +3,7 @@ import { ageOn, requiredBirthDateSchema } from "@/lib/volei/profile";
 import type { EnrollmentDraft } from "@/lib/volei/students";
 import { BirthDateField } from "./birth-date-field";
 import { StudentFields } from "./student-fields";
+import { BirthRegistrationNotices } from "./registration-notices";
 
 /** Shared by new registrations and the one-time review before joining. */
 export function ParticipationFields({ birthDate, onBirthDateChange, enrollment, onEnrollmentChange, disabled = false, onDate }: {
@@ -31,5 +32,6 @@ export function ParticipationFields({ birthDate, onBirthDateChange, enrollment, 
     />
     {enrollment.isStudent && !requiredBirthDateSchema.safeParse(birthDate).success && <p className="volley-muted">Preencha sua data de nascimento para conferir os horários disponíveis.</p>}
     <p className="volley-muted">Nascimento e dados da turma são privados. Não aparecem na lista pública.</p>
+    <BirthRegistrationNotices birthDate={birthDate} onDate={onDate} />
   </div>;
 }

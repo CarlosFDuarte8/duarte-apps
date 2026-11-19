@@ -11,6 +11,8 @@ import { saveOwnProfile } from "../profile-actions";
 import "@/components/volei/profile.css";
 import { PhoneAccessForm } from "@/components/volei/phone-access-form";
 import { MembershipNotice } from "@/components/volei/membership-notice";
+import { ownNoticeContext } from "@/lib/volei/notice-repository";
+import { NoticeFeed } from "@/components/volei/notice-feed";
 export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Meu cadastro | Vôlei",
@@ -26,9 +28,11 @@ export default async function Page() {
       </div>
     );
   const person = (await signPhotos([player]))[0];
+  const notices = await ownNoticeContext(player.id);
   return (
     <div className="vp-page">
       <VolleyPageHeader eyebrow="SEU ESPAÇO NO GRUPO" title="Meu cadastro" description="Sua identificação, foto e contato de emergência." actions={<Button asChild variant="outline"><Link href="/volei">Voltar para os jogos</Link></Button>} />
+      <NoticeFeed context={notices} identified />
       <VolleyCard as="section">
         <VolleySectionHeader title={person.name} description={displayPhone(person.phone)} />
         <MembershipNotice status={person.membership_status} />

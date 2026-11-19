@@ -14,14 +14,14 @@ import {
   ArrowUpDown,
   Pencil,
   Plus,
-  Search,
   Users,
-  SlidersHorizontal,
 } from "lucide-react";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { NativeSelect } from "@/components/ui/native-select";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { MemberListControls } from "./member-list-controls";
+import { VolleyIconLink } from "./icon-link";
+import { defaultMemberFilters,selectMembers,memberSortColumns as sortColumns,type MemberFilters,type MemberSortColumn as SortColumn } from "@/lib/volei/member-list";
 import {
   Table,
   TableHeader,
@@ -44,39 +44,6 @@ import "./management.css";
 import "./volei.css";
 import "./members.css";
 
-const sortColumns = [
-  { key: "name", label: "Nome", heading: "Membro" },
-  { key: "phone", label: "Telefone", heading: "Telefone" },
-  { key: "status", label: "Situação", heading: "Situação" },
-  { key: "group", label: "Grupo", heading: "Grupo" },
-  { key: "preferences", label: "Preferências", heading: "Preferências" },
-] as const;
-type SortColumn = (typeof sortColumns)[number]["key"];
-
-function sortValue(member: VoleiMember, column: SortColumn) {
-  switch (column) {
-    case "name":
-      return member.name;
-    case "phone":
-      return (member.phone ?? "").replace(/\D/g, "");
-    case "status":
-      return [
-        member.membership_status === "pending"
-          ? "Aprovação pendente"
-          : member.membership_status === "rejected"
-            ? "Não aprovado"
-            : member.is_active
-              ? "Ativo"
-              : "Inativo",
-        member.blocked ? "Bloqueado" : "",
-      ].join(" ");
-    case "group":
-      return member.is_core ? "Principal" : "Regular";
-    case "preferences":
-      return `${member.preferred_weekdays?.length ? member.preferred_weekdays.map((d) => WEEKDAY_LABELS[d]).join(", ") : "Sem dias fixos"} ${member.preferred_dates?.length ?? 0}`;
-  }
-}
-
 function MemberStatus({ member }: { member: VoleiMember }) {
   return (
     <span className="vm-member-statuses">
@@ -95,7 +62,7 @@ function MemberStatus({ member }: { member: VoleiMember }) {
       {(member.membership_status ?? "approved") !== "approved" &&
         !member.is_active && <Badge variant="outline">Inativo</Badge>}
       {member.requested_student_weekdays != null && (
-        <Badge variant="outline">Aluno: conferir turma</Badge>
+        <Badge variant="outline">Aluno: conferir turma{member.requested_student_weekdays.length > 0 && ` · ${member.requested_student_weekdays.map(day => WEEKDAY_LABELS[day]).join(", ")}`}</Badge>
       )}
       {!!member.student_weekdays?.length && !member.student_class_time && member.requested_student_weekdays == null && <Badge variant="outline">Aluno: conferir horário</Badge>}
       {!!member.student_weekdays?.length && (
@@ -113,28 +80,10 @@ function MemberStatus({ member }: { member: VoleiMember }) {
   );
 }
 
-function matchesGroup(member: VoleiMember, group: string) {
-  const age = ageOn(member.birth_date);
-  switch (group) {
-    case "pending": return member.membership_status === "pending";
-    case "rejected": return member.membership_status === "rejected";
-    case "principal": return member.is_core;
-    case "ativos": return member.is_active && !member.blocked && (member.membership_status ?? "approved") === "approved";
-    case "inativos": return !member.is_active;
-    case "bloqueados": return member.blocked;
-    case "minors": return age !== null && age < 18;
-    case "adults": return age !== null && age >= 18;
-    case "missing-birth": return age === null;
-    case "invalid-age": return !!member.birth_date && !hasMinimumParticipantAge(member.birth_date);
-    case "student-class-pending": return member.requested_student_weekdays != null || (!!member.student_weekdays?.length && !member.student_class_time);
-    default: return true;
-  }
-}
-
 export function MemberManager({ members, initialGroup = "todos" }: { members: VoleiMember[]; initialGroup?: "todos" | "pending" }) {
   const { run, pending, feedback } = useRun();
   const [creating, setCreating] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState<MemberFilters>({ ...defaultMemberFilters, group: initialGroup });
   const [isStudent, setIsStudent] = useState(false);
   const [studentDays, setStudentDays] = useState<number[]>([]);
   const [classTime, setClassTime] = useState("");
@@ -142,51 +91,16 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
   const [phone, setPhone] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [search, setSearch] = useState("");
-  const [group, setGroup] = useState<string>(initialGroup);
-  const [day, setDay] = useState("");
+  const group = filters.group;
+  const setGroup = (value: string) => setFilters(current => ({ ...current,group: value }));
   const [order, setOrder] = useState("asc");
   const [sortBy, setSortBy] = useState<SortColumn>("name");
-  const normalize = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
-  const query = search.trim();
-  const phoneQuery = query.replace(/\D/g, "");
-  const filtered = members
-    .filter(
-      (m) =>
-        (normalize(m.name).includes(normalize(query)) ||
-          (!!phoneQuery &&
-            (m.phone ?? "").replace(/\D/g, "").includes(phoneQuery))) &&
-        matchesGroup(m, group) &&
-        (!day || m.preferred_weekdays?.includes(Number(day))),
-    )
-    .sort((a, b) => {
-      const first = sortValue(a, sortBy);
-      const second = sortValue(b, sortBy);
-      // Missing contacts stay last in either direction; ties use the member's name.
-      if (!first && second) return 1;
-      if (first && !second) return -1;
-      return (
-        (order === "asc" ? 1 : -1) *
-          first.localeCompare(second, "pt-BR", {
-            sensitivity: "base",
-            numeric: true,
-          }) ||
-        a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" }) ||
-        a.id.localeCompare(b.id)
-      );
-    });
+  const filtered = selectMembers(members,filters,search,sortBy,order);
   const pendingCount = members.filter(
     (m) => m.membership_status === "pending",
   ).length;
-  const hasFilters = !!query || group !== "todos" || !!day;
-  function clearFilters() {
-    setSearch("");
-    setGroup("todos");
-    setDay("");
-  }
+  const hasFilters = !!search.trim() || Object.entries(defaultMemberFilters).some(([key,value]) => filters[key as keyof MemberFilters] !== value);
+  function clearFilters() { setSearch(""); setFilters({ ...defaultMemberFilters }); }
 
   return (
     <>
@@ -283,102 +197,9 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
           </form>
         )}
 
-        <div className="vm-members-filters">
-          <label className="vm-members-search">
-            Buscar membro
-            <InputGroup>
-              <InputGroupAddon><Search aria-hidden="true" /></InputGroupAddon>
-              <InputGroupInput
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Nome ou telefone"
-                type="search"
-              />
-            </InputGroup>
-          </label>
-          <Button
-            className="vm-filter-toggle"
-            variant="outline"
-            aria-expanded={filtersOpen}
-            aria-controls="vm-more-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            <SlidersHorizontal aria-hidden="true" />
-            Filtros{group !== "todos" || day ? " •" : ""}
-          </Button>
-          <div
-            className="vm-members-more-filters"
-            id="vm-more-filters"
-            data-open={filtersOpen}
-          >
-            <label>
-              Grupo e situação
-              <NativeSelect
-                value={group}
-                onChange={(e) => setGroup(e.target.value)}
-              >
-                <option value="todos">Todos os membros</option>
-                <option value="pending">Aprovação pendente</option>
-                <option value="student-class-pending">Turmas aguardando validação</option>
-                <option value="principal">Grupo principal</option>
-                <option value="ativos">Ativos</option>
-                <option value="inativos">Inativos</option>
-                <option value="bloqueados">Bloqueados</option>
-                <option value="rejected">Não aprovados</option>
-                <option value="minors">Menores de 18 anos</option>
-                <option value="adults">18 anos ou mais</option>
-                <option value="missing-birth">Nascimento não informado</option>
-                <option value="invalid-age">Nascimento: conferir idade mínima</option>
-              </NativeSelect>
-            </label>
-            <label>
-              Dia preferido
-              <NativeSelect
-                value={day}
-                onChange={(e) => setDay(e.target.value)}
-              >
-                <option value="">Qualquer dia</option>
-                {WEEKDAY_LABELS.map((label, i) => (
-                  <option key={label} value={String(i)}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </label>
-            <label>
-              Ordenar por
-              <NativeSelect
-                value={`${sortBy}:${order}`}
-                onChange={(e) => {
-                  const [column, direction] = e.target.value.split(":");
-                  setSortBy(column as SortColumn);
-                  setOrder(direction);
-                }}
-              >
-                {sortColumns.map(({ key, label }) => [
-                  <option key={`${key}:asc`} value={`${key}:asc`}>
-                    {label} · {key === "phone" ? "crescente" : "A–Z"}
-                  </option>,
-                  <option key={`${key}:desc`} value={`${key}:desc`}>
-                    {label} · {key === "phone" ? "decrescente" : "Z–A"}
-                  </option>,
-                ])}
-              </NativeSelect>
-            </label>
-          </div>
-        </div>
-        <div className="vm-members-results">
-          <p role="status">
-            {filtered.length} de {members.length} membros
-          </p>
-          {hasFilters && (
-            <Button variant="ghost" size="sm" onClick={clearFilters}>
-              Limpar filtros
-            </Button>
-          )}
-        </div>
+        <MemberListControls members={members} shown={filtered.length} search={search} onSearch={setSearch} filters={filters} onFilters={setFilters} sortBy={sortBy} order={order} onSort={(column,direction) => { setSortBy(column); setOrder(direction); }} />
 
-        <Table className="vm-members-table" role="table">
+        <TooltipProvider delayDuration={250}><Table className="vm-members-table" role="table">
           <TableCaption className="sr-only">
             Membros do vôlei, ordenados por{" "}
             {sortColumns
@@ -490,16 +311,7 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
                   )}
                 </TableCell>
                 <TableCell className="vm-member-action" role="cell">
-                  <Button asChild variant="outline" size="sm">
-                    <Link
-                      href={`/admin/volei/membros/${m.id}`}
-                      aria-label={`Editar ${m.name}`}
-                    >
-                      <Pencil aria-hidden="true" />
-                      Editar
-                      <LinkPending />
-                    </Link>
-                  </Button>
+                  <VolleyIconLink href={`/admin/volei/membros/${m.id}`} label={`Editar ${m.name}`} tooltip="Editar"><Pencil aria-hidden="true" /></VolleyIconLink>
                 </TableCell>
               </TableRow>
             ))}
@@ -526,7 +338,7 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
               </TableRow>
             )}
           </TableBody>
-        </Table>
+        </Table></TooltipProvider>
       </VolleyCard>
     </>
   );

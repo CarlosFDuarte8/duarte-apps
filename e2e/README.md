@@ -27,6 +27,21 @@ As capturas são artefatos de revisão, não comparações automáticas com imag
 Os testes unitários (`npm test`) cobrem o cálculo de vagas, a inicialização do
 tema e os métodos de cópia, além das regras já existentes.
 
+`access-profiles.spec.ts` verifica criação de perfis, convite e ativação de conta,
+revogação, aprovação restrita e impressão sem dados privados. A fixture controla
+as permissões localmente; os testes de banco em `supabase/access-profiles.test.ts`
+verificam as negativas de autorização, revogação durante a sessão, separação de
+aprovação/ativação, chamada e prioridade de membros na liberação de convidados.
+
+`notices.spec.ts` verifica o lembrete informativo no jogo e na impressão,
+ciência explícita sem inscrição automática e os controles de exigência e
+conferência do responsável. `supabase/notices.test.ts` cobre versões, períodos de
+publicação, RLS, as três exigências e a preservação de confirmações e cancelamentos.
+
+`notices.spec.ts` cobre publicação, ciência, responsáveis, editor com formatação persistida, segmentação privada de membros e convidados, impressão e layout de 320 px nos dois temas. Os testes do banco em `supabase/notices.test.ts` verificam também RLS, destinatários, versões e autorização de leitura por token pessoal.
+
+`member-list.spec.ts` cobre busca, ordenação, filtro por dia de aula e validação de turma, aplicação/descarte de filtros no Sheet e ações de edição com Tooltip em 320 px escuro e 1440 px claro. `member-list.test.ts` separa aulas validadas, declarações pendentes e preferências de jogo.
+
 Para verificar também o CSS otimizado de produção, compile com `VOLLEY_E2E=1`
 e execute a suíte com `VOLLEY_E2E_PRODUCTION=1`. Exemplo em PowerShell:
 

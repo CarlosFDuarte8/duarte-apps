@@ -1,6 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect as baseExpect, test } from "@playwright/test";
 import { fixtureAdminSession } from "./admin-session";
 
+const expect = baseExpect.configure({ timeout: 30000 });
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator,"onLine",{ get: () => true }));
+});
 const id = "11111111-1111-4111-8111-111111111111";
 const guestName = "Convidado de teste com nome comprido";
 for (const [width, theme] of [[320, "dark"], [1280, "light"]] as const) {

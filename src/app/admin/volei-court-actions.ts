@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireVoleiAdmin } from "@/lib/volei/auth";
+import { requireVoleiPermission } from "@/lib/volei/access";
 import { mutateCourt } from "@/lib/volei/court-repository";
 const key = z.string().regex(/^[mg]:[a-f0-9-]{36}$/);
 const actionSchema = z.discriminatedUnion("type", [
@@ -20,7 +21,7 @@ const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("swap"), first: key, second: key }),
 ]);
 export async function manageCourt(input: unknown) {
-  const { client } = await requireVoleiAdmin();
+  const { client, access } = await requireVoleiPermission("court.manage");
   const parsed = z
     .object({
       eventId: z.uuid(),
@@ -34,6 +35,7 @@ export async function manageCourt(input: unknown) {
     parsed.data.eventId,
     parsed.data.action,
     parsed.data.version,
+    !access.owner,
   );
   if (!result.error) {
     revalidatePath("/admin/volei", "layout");

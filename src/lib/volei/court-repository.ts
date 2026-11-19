@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEvent, listMembers, listGuestProfiles } from "./repository";
+import { managementEvent, managementMembers } from "./management-data";
 import {
   emptyCourt,
   courtStateSchema,
@@ -9,8 +10,12 @@ import {
   type CourtRosterPerson,
   type CourtAction,
 } from "./court";
-export async function courtData(client: SupabaseClient, eventId: string) {
-  const [found, members, guests, session] = await Promise.all([
+async function readCourtRows(client: SupabaseClient, eventId: string, limited: boolean) {
+  if (limited) {
+    const [found, members] = await Promise.all([managementEvent(client,eventId),managementMembers(client)]);
+    return { found, members, guests: (found?.guests ?? []).map(guest => ({ ...guest, event_id: eventId, blocked: guest.blocked ?? false, skill_level: guest.skill_level ?? null, photo_url: null, emergency_name: "", emergency_phone: "", emergency_relationship: "" })), session: { data: found?.court ?? null, error: null } };
+  }
+  const [found,members,guests,session] = await Promise.all([
     getEvent(client, eventId),
     listMembers(client),
     listGuestProfiles(client, undefined, eventId),
@@ -20,6 +25,10 @@ export async function courtData(client: SupabaseClient, eventId: string) {
       .eq("event_id", eventId)
       .maybeSingle(),
   ]);
+  return { found,members,guests,session };
+}
+export async function courtData(client: SupabaseClient, eventId: string, limited = false) {
+  const { found,members,guests,session } = await readCourtRows(client,eventId,limited);
   if (!found) return null;
   if (session.error) throw Error(session.error.message);
   const byId = new Map(members.map((m) => [m.id, m]));
@@ -112,8 +121,9 @@ export async function mutateCourt(
   eventId: string,
   action: CourtAction,
   expectedVersion?: number,
+  limited = false,
 ) {
-  const data = await courtData(client, eventId);
+  const data = await courtData(client, eventId, limited);
   if (!data) return { error: "Jogo não encontrado." };
   if (expectedVersion !== undefined && data.version !== expectedVersion)
     return { error: "A quadra foi atualizada. Recarregue e tente novamente." };

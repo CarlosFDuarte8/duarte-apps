@@ -41,6 +41,7 @@ export function GameResponse({
   finished = false,
   admission,
   eventDate,
+  noticeIssue,
 }: {
   eventId: string;
   open: boolean;
@@ -49,6 +50,7 @@ export function GameResponse({
   finished?: boolean;
   admission: AdmissionWindow;
   eventDate: string;
+  noticeIssue?: string | null;
 }) {
   const [profileSaved, setProfileSaved] = useState(false);
   const [guest, setGuest] = useState("");
@@ -60,7 +62,7 @@ export function GameResponse({
   const participating =
     mine?.status === "confirmado" || mine?.status === "espera";
   const approved = mine?.membershipStatus === "approved";
-  const canJoin = open && admission.open && approved && mine?.active && !mine.blocked;
+  const canJoin = open && admission.open && approved && mine?.active && !mine.blocked && !noticeIssue;
   const activeGuest =
     mine?.guest &&
     (mine.guest.status === "confirmado" || mine.guest.status === "espera");
@@ -132,6 +134,7 @@ export function GameResponse({
               )}
               {!participating && admission.state !== "open" && <p role="status" className="game-notice">{admission.message}</p>}
               {profileSaved && <p role="status" className="volley-muted">Dados do cadastro atualizados.</p>}
+              {!participating && noticeIssue && <p role="status" className="game-notice is-warning">Confira as orientações da organização antes de confirmar. <Link className="underline" href="/volei/avisos">Abrir Central de avisos</Link></p>}
               {!mine.profile.reviewed ? <ParticipationReview eventId={eventId} eventDate={eventDate} profile={mine.profile} participating={participating} waiting={mine.status === "espera"} onSaved={() => setProfileSaved(true)} disabled={pending || !open || finished || !mine.active || mine.blocked} /> : !participating && (
                 <form
                   className="game-form"

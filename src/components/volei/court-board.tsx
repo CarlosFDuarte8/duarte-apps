@@ -43,6 +43,7 @@ export function CourtBoard({
   roster,
   closed,
   maxTeams,
+  ownerControls = true,
 }: {
   eventId: string;
   state: CourtState;
@@ -50,6 +51,7 @@ export function CourtBoard({
   roster: CourtRosterPerson[];
   closed: boolean;
   maxTeams: 3 | 4;
+  ownerControls?: boolean;
 }) {
   const { run, pending, feedback } = useRun();
   const [search, setSearch] = useState("");
@@ -83,6 +85,7 @@ export function CourtBoard({
     );
   }
   function details(person: CourtRosterPerson) {
+    if (!ownerControls) return null;
     return (
       <details className="vc-person-details">
         <summary>Nível e emergência</summary>
@@ -230,7 +233,7 @@ export function CourtBoard({
                 Sortear times equilibrados
               </Button>
             )}
-            <AlertDialog>
+            {ownerControls && <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button variant="outline" disabled={pending || closed}>
                   {maxTeams === 3 ? "Liberar 4º time" : "Voltar para 3 times"}
@@ -262,7 +265,7 @@ export function CourtBoard({
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
-            </AlertDialog>
+            </AlertDialog>}
           </div>
         </div>
         <p className="vc-notice">

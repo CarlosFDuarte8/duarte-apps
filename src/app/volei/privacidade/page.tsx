@@ -68,6 +68,7 @@ export default function Page() {
             <li><strong>Organização do grupo:</strong> dias e horários de aula declarados e validados, conferência cadastral, preferências de dias, indisponibilidades e avaliação esportiva registrada pela administração. Essas informações apoiam a agenda, os horários de inscrição, os critérios de prioridade e a formação de times.</li>
             <li><strong>Relatos:</strong> quando o recurso estiver disponível para seu cadastro, o sistema registra o autor, as pessoas envolvidas, o encontro, o assunto, a descrição e o acompanhamento administrativo do relato.</li>
             <li><strong>Administração e avisos:</strong> dados de autenticação da conta administrativa e, se os avisos forem ativados, identificadores da inscrição de notificações do navegador, necessários para entregar esses avisos.</li>
+            <li><strong>Orientações e responsáveis:</strong> avisos destinados a participantes específicos, versão do aviso lido, data da ciência e registros administrativos da apresentação do responsável e do recebimento da declaração. Avisos individuais, leitura e conferência presencial não aparecem na central pública ou na folha de impressão. Convidados consultam seus avisos por um link pessoal, que deve ser mantido privado.</li>
           </ul>
           <p>
             Ao informar dados de um convidado ou contato de emergência, avise essa

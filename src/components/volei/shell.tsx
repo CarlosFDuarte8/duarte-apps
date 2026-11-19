@@ -21,12 +21,15 @@ import "./theme.css";
 import "./color-mode.css";
 import "./navigation.css";
 import "./primitives.css";
+import { canAccess, ownerVolleyAccess, type VolleyAccess } from "@/lib/volei/permissions";
 export function VoleiShell({
   children,
   admin = false,
+  access = ownerVolleyAccess,
 }: {
   children: React.ReactNode;
   admin?: boolean;
+  access?: VolleyAccess;
 }) {
   const path = usePathname();
   const router = useRouter();
@@ -66,10 +69,15 @@ export function VoleiShell({
         ["/admin/volei/convidados", "Convidados", "users", "Convidados"],
         ["/admin/volei/frequencia", "Frequência", "check", "Frequência"],
         ["/volei", "Área pública", "arrow", "Público"],
-      ] as const)
+        ["/admin/volei/acessos", "Acessos e perfis", "shield", "Acessos"],
+        ["/admin/volei/avisos", "Central de avisos", "check", "Avisos"],
+      ] as const).filter(([href]) => access.owner || href === "/admin/volei" || href === "/volei" ||
+        (href === "/admin/volei/membros" && (canAccess(access,"members.review") || canAccess(access,"members.status"))) ||
+        (href === "/admin/volei/frequencia" && canAccess(access,"presence.manage")))
     : ([
         ["/volei", "Jogos e presenças", "ball", "Jogos"],
         ["/volei/meu-cadastro", "Meu cadastro", "users", "Meu cadastro"],
+        ["/volei/avisos", "Central de avisos", "check", "Avisos"],
         ["/volei/entrar", "Acesso administrativo", "shield", "Admin"],
       ] as const);
   return (
@@ -89,6 +97,7 @@ export function VoleiShell({
               <Link
                 key={href}
                 href={href}
+                className={href === "/admin/volei/acessos" || href === "/admin/volei/avisos" ? "volley-access-nav" : undefined}
                 aria-label={label}
                 title={collapsed ? label : undefined}
                 aria-current={
@@ -101,6 +110,8 @@ export function VoleiShell({
                     !path?.startsWith("/admin/volei/membros") &&
                     !path?.startsWith("/admin/volei/convidados") &&
                     !path?.startsWith("/admin/volei/notificacoes") &&
+                    !path?.startsWith("/admin/volei/acessos") &&
+                    !path?.startsWith("/admin/volei/avisos") &&
                     !path?.startsWith("/admin/volei/frequencia")) ||
                   ((href === "/admin/volei/membros" ||
                     href === "/admin/volei/convidados" ||
@@ -125,15 +136,16 @@ export function VoleiShell({
                 <VolleyIcon name={admin ? "shield" : "ball"} />
               </span>
               <div>
-                <strong>{admin ? "Administrador" : "Vôlei da galera"}</strong>
+                <strong>{admin ? access.owner ? "Administrador" : access.name ?? "Auxiliar" : "Vôlei da galera"}</strong>
                 <small>
-                  {admin ? "Gestão do grupo" : "Área dos participantes"}
+                  {admin ? access.owner ? "Gestão do grupo" : access.profileName ?? "Acesso de auxiliar" : "Área dos participantes"}
                 </small>
               </div>
             </div>
             {admin ? (
               <>
-                <Link href="/admin">Sistema de escalas ↗</Link>
+                {access.owner && <Link href="/admin">Sistema de escalas ↗</Link>}
+                <Link href="/volei">Área pública ↗</Link>
                 <form action={logout}>
                   <Button
                     variant="outline"
@@ -170,7 +182,11 @@ export function VoleiShell({
               </Button>
               <span className="volley-header-divider" />
               <strong>
-                {path?.includes("configuracoes")
+                {path?.includes("avisos")
+                  ? "Central de avisos"
+                  : path?.includes("acessos")
+                  ? "Acessos e perfis"
+                  : path?.includes("configuracoes")
                   ? "Configurações do grupo"
                   : path === "/volei/privacidade"
                   ? "Política de Privacidade"
@@ -197,7 +213,7 @@ export function VoleiShell({
               >
                 <CircleHelp aria-hidden="true" />
               </Link>
-              {admin && <NotificationBell />}
+              {admin && access.owner && <NotificationBell />}
               <ThemeToggle />
               <span className="volley-tag">● Vôlei</span>
               {admin && (

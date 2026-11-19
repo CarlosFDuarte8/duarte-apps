@@ -39,6 +39,7 @@ export function VolleyDashboard({
   month,
   creator,
   groupInvite,
+  notices,
   personal,
   tasks,
 }: {
@@ -47,6 +48,7 @@ export function VolleyDashboard({
   month: string;
   creator?: ReactNode;
   groupInvite?: ReactNode;
+  notices?: ReactNode;
   tasks?: ReactNode;
   personal?: { name: string; membershipStatus: string; available: boolean; statuses: Record<string, AttendanceStatus>; positions: Record<string, number | null> } | null;
 }) {
@@ -96,6 +98,13 @@ export function VolleyDashboard({
           text: "Link público e QR code",
           icon: MessageCircle,
         },
+        {
+          href: "/admin/volei/acessos",
+          title: "Acessos e perfis",
+          text: "Permissões dos auxiliares",
+          icon: ShieldCheck,
+        },
+        { href: "/admin/volei/avisos",title: "Central de avisos",text: "Orientações e responsáveis",icon: MessageCircle },
       ]
     : [
         {
@@ -133,6 +142,7 @@ export function VolleyDashboard({
         />
       )}
       {tasks}
+      {notices}
       <VolleyMetrics aria-label="Resumo dos encontros" mobileCompact={!admin}>
         {[
           { label: "Encontros", value: items.length, detail: admin ? formatMonth(month) : "Na agenda", icon: CalendarDays, tone: "blue" },

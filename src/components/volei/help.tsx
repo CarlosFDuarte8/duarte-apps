@@ -3,7 +3,7 @@ import Link from "next/link";
 import { helpSections } from "@/lib/volei/help";
 import styles from "./help.module.css";
 
-export function VoleiHelp({ admin = false }: { admin?: boolean }) {
+export function VoleiHelp({ admin = false, helper = false }: { admin?: boolean; helper?: boolean }) {
   return (
     <>
       <VolleyPageHeader
@@ -11,6 +11,11 @@ export function VoleiHelp({ admin = false }: { admin?: boolean }) {
         title="Como podemos ajudar?"
         description="Dicas para acessar o grupo e resolver os problemas mais comuns."
       />
+      {helper && <VolleyCard as="section" className={styles.section}>
+        <h2>Seu acesso de auxiliar</h2>
+        <p>O painel mostra as tarefas liberadas no seu perfil. Para alterar essas permissões, fale com o administrador principal. Use sua própria conta e saia ao terminar em um aparelho compartilhado.</p>
+        <p>A prioridade dos membros e as regras para entrada de convidados continuam valendo nas ações dos auxiliares.</p>
+      </VolleyCard>}
       <VolleyCard as="section" className={styles.section}>
         <h2>Seus dados e sua privacidade</h2>
         <p>Saiba quais informações são utilizadas no cadastro e nos jogos, o que fica público e como falar sobre seus dados.</p>
@@ -54,7 +59,7 @@ export function VoleiHelp({ admin = false }: { admin?: boolean }) {
           </div>
         </VolleyCard>
       ))}
-      <Link className="volley-link" href={admin ? "/admin/volei" : "/volei"}>
+      <Link className="volley-link" href={admin || helper ? "/admin/volei" : "/volei"}>
         ← Voltar aos jogos
       </Link>
     </>

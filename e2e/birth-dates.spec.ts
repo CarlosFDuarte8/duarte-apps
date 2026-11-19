@@ -48,10 +48,13 @@ for (const [width, theme] of [[320, "dark"], [1280, "light"]] as const) {
     await context.addCookies([{ name: "sb-127-auth-token", value: fixtureAdminSession(), domain: "127.0.0.1", path: "/" }]);
     await page.goto("/admin/volei/membros");
     await expect(page.getByText(/anos · Menor de 18/)).toBeVisible();
-    if (width < 768) await page.getByRole("button", { name: "Filtros", exact: true }).click();
+    await page.getByRole("button", { name: /^Filtros/ }).click();
     await page.getByLabel("Grupo e situação").selectOption("minors");
+    await page.getByRole("button",{ name: "Aplicar filtros",exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "1 de 1 membros" })).toBeVisible();
+    await page.getByRole("button", { name: /^Filtros/ }).click();
     await page.getByLabel("Grupo e situação").selectOption("adults");
+    await page.getByRole("button",{ name: "Aplicar filtros",exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "0 de 1 membros" })).toBeVisible();
   });
 }
@@ -108,7 +111,9 @@ test("an incorrect saved birth date requests correction and is findable by the a
   await expect(page.getByLabel("Data de nascimento", { exact: true })).toHaveValue("2026-09-04");
   await context.addCookies([{ name: "sb-127-auth-token", value: fixtureAdminSession(), domain: "127.0.0.1", path: "/" }]);
   await page.goto("/admin/volei/membros");
+  await page.getByRole("button", { name: /^Filtros/ }).click();
   await page.getByLabel("Grupo e situação").selectOption("invalid-age");
+  await page.getByRole("button",{ name: "Aplicar filtros",exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "1 de 1 membros" })).toBeVisible();
   await expect(page.locator(".vm-member-statuses")).toContainText("Nascimento: conferir idade mínima");
 });

@@ -5,6 +5,8 @@ import { today, formatDate } from "@/lib/volei/domain";
 import { ProfileForm } from "@/components/volei/profile-form";
 import { saveGuestProfile } from "../../profile-actions";
 import { guestStandbyNotice } from "@/lib/volei/guest-policy";
+import { guestNoticeContext } from "@/lib/volei/notice-repository";
+import { NoticeFeed } from "@/components/volei/notice-feed";
 import "@/components/volei/profile.css";
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -20,9 +22,11 @@ export default async function Page({
   const { token } = await params;
   const guest = await guestByProfileToken(token);
   if (!guest) notFound();
+  const notices = await guestNoticeContext(token);
   return (
     <div className="vp-page">
       <VolleyPageHeader eyebrow="SEU ESPAÇO NO GRUPO" title="Cadastro de convidado" description="Confira seus dados para participar do encontro." />
+      {notices && <NoticeFeed context={notices} readOnly />}
       <VolleyCard as="section">
         <VolleySectionHeader title={`Olá, ${guest.name}`} />
         <p>

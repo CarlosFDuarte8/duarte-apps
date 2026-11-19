@@ -5,7 +5,7 @@
   min-width: 0;
 }
 .vm-members-toolbar {
-  padding: 24px;
+  padding: var(--v-card-padding);
 }
 .volley-app .vm-members-toolbar h2 {
   font-size: 20px;
@@ -37,8 +37,7 @@
   gap: 16px;
   align-items: start;
 }
-.vm-create-fields > label,
-.vm-members-filters > label {
+.vm-create-fields > label {
   display: grid;
   gap: 8px;
   min-width: 0;
@@ -46,29 +45,15 @@
   font-weight: 600;
   color: var(--vm-component-ink, #5d7154);
 }
-.vm-members-filters {
-  padding: 20px 24px;
-  display: grid;
-  grid-template-columns:
-    minmax(0, 1.5fr) minmax(0, 1.2fr) minmax(0, 1fr)
-    minmax(0, 0.85fr);
-  gap: 16px;
-  border-block: 1px solid var(--vm-component-line, #e7eddf);
-  background: var(--vm-component-surface, #fbfcf9);
-}
-.vm-members-results {
-  padding: 10px 24px;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.vm-members-results p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--vm-component-muted, #7b8b70);
-}
+.vm-member-controls { display: grid; gap: var(--v-field-gap); padding: var(--v-section-gap) var(--v-card-padding); border-block: 1px solid var(--vm-line); }
+.vm-member-controls-bar { display: grid; grid-template-columns: minmax(0,1fr) minmax(180px,240px) auto; align-items: end; gap: var(--v-section-gap); }
+.vm-member-controls-bar .volley-filter-field { flex: initial; }
+.vm-member-filter-trigger { min-width: 118px; }
+.vm-member-filter-chips { display: flex; flex-wrap: wrap; gap: var(--v-field-gap); padding-top: var(--v-field-gap); }
+.vm-member-filter-chips > [data-slot="button"] { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
+.vm-member-filter-chips > [data-slot="button"] svg { flex-shrink: 0; }
+.vm-member-controls-results { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--v-field-gap); min-height: var(--v-control-small); }
+.vm-member-controls-results > p { margin: 0; color: var(--vm-muted); font-size: var(--v-text-label); }
 .vm-members-table {
   border-collapse: collapse;
   table-layout: fixed;
@@ -96,11 +81,11 @@
   width: 18%;
 }
 .vm-members-table th:nth-child(6) {
-  width: 11%;
+  width: calc(var(--v-control-icon) + var(--v-card-padding) + 12px);
 }
 .vm-members-table td {
   padding: 18px 12px;
-  font-size: 12px;
+  font-size: var(--v-text-body);
   color: var(--vm-component-ink, #4c6245);
   overflow-wrap: anywhere;
 }
@@ -187,10 +172,6 @@
 .vm-member-action {
   text-align: right;
 }
-.volley-app .vm-member-action [data-slot="button"] {
-  font-size: 12px;
-  padding-inline: 10px;
-}
 .vm-members-table .vm-members-empty {
   text-align: center;
   padding: 48px 24px;
@@ -249,9 +230,6 @@
 }
 
 @media (max-width: 1100px) {
-  .vm-members-filters {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  }
   .vm-create-fields {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -326,10 +304,6 @@
   .vm-member-action {
     align-self: end;
   }
-  .volley-app .vm-member-action [data-slot="button"] {
-    min-height: 44px;
-    padding-inline: 14px;
-  }
   .vm-members-table .vm-members-empty {
     grid-column: 1/-1;
     padding: 24px 0;
@@ -344,19 +318,8 @@
     width: 100%;
     min-height: 44px;
   }
-  .vm-members-filters {
-    padding: 16px 20px;
-    gap: 14px 12px;
-  }
-  .vm-members-search {
-    grid-column: 1/-1;
-  }
-  .vm-members-filters > label:last-child {
-    grid-column: 1/-1;
-  }
-  .vm-members-results {
-    padding-inline: 20px;
-  }
+  .vm-member-controls-bar { grid-template-columns: minmax(0,1fr) auto; gap: var(--v-field-gap); }
+  .vm-member-search-field { grid-column: 1/-1; }
   .vm-create-member {
     margin-inline: 20px;
     padding: 16px;
@@ -371,17 +334,14 @@
   }
 }
 @media (max-width: 380px) {
-  .vm-members-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .vm-member-controls-bar { grid-template-columns: minmax(0,1fr); }
   .vm-members-table tbody {
     padding-inline: 14px;
   }
   .vm-members-table tbody tr {
     padding: 14px;
   }
-  .vm-members-toolbar,
-  .vm-members-filters {
+  .vm-members-toolbar {
     padding-inline: 16px;
   }
 }

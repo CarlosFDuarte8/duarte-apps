@@ -22,7 +22,7 @@ export function VoleiLogin() {
         <span className={styles.badge} aria-hidden="true"><Shield /></span>
         <h2 id="volley-login-title" className={styles.title}>Acesso do responsável</h2>
         <p id="volley-login-description" className={styles.description}>
-          Entre com a mesma conta do sistema de escalas.
+          Entre com sua conta de administrador ou auxiliar do grupo.
         </p>
       </CardHeader>
       <CardContent className={styles.cardContent}>

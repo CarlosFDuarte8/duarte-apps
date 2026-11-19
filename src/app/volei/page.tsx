@@ -6,6 +6,8 @@ import { WhatsAppGroupCard } from "@/components/volei/whatsapp-group";
 import { currentPlayer } from "@/lib/volei/player-session";
 import { memberQueuePosition } from "@/lib/volei/queue";
 import { admissionForEvent } from "@/lib/volei/participation-policy";
+import { ownNoticeContext,publicNotices } from "@/lib/volei/notice-repository";
+import { NoticeFeed } from "@/components/volei/notice-feed";
 export const dynamic = "force-dynamic";
 export default async function Page() {
   const months = [
@@ -21,9 +23,11 @@ export default async function Page() {
     currentPlayer(),
   ]);
   const events = eventMonths.flat();
+  const notices = player ? await ownNoticeContext(player.id) : { notices: await publicNotices(),issue: null };
   return (
     <VolleyDashboard
       month={currentMonth()}
+      notices={<NoticeFeed context={notices} identified={!!player} />}
       groupInvite={<WhatsAppGroupCard group={group} />}
       items={events.map(({ event, attendance, guests, occupied }) => ({
         event,

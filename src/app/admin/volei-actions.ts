@@ -6,6 +6,7 @@ import {
 } from "@/lib/volei/students";
 import { revalidatePath } from "next/cache";
 import { requireVoleiAdmin as requireAdmin } from "@/lib/volei/auth";
+import { requireVoleiPermission } from "@/lib/volei/access";
 import { phoneSchema } from "@/lib/volei/phone";
 import { duplicateMemberMessage, requiredBirthDateSchema } from "@/lib/volei/profile";
 import { deleteStoredPhotos } from "@/lib/volei/photos";
@@ -106,7 +107,8 @@ export async function setAttendance(
   memberId: string,
   status: AttendanceStatus | "limpar",
 ): Promise<Result> {
-  const { client } = await requireAdmin();
+  const { client, access } = await requireVoleiPermission("attendance.manage");
+  if (!access.owner && status === "ausente") return { error: "Use a chamada para conferir o comparecimento." };
   const parsed = z
     .object({
       eventId: id,
@@ -128,7 +130,7 @@ export async function addAdminGuest(
   memberId: string,
   name: string,
 ): Promise<Result & { status?: string; name?: string }> {
-  const { client } = await requireAdmin();
+  const { client } = await requireVoleiPermission("guests.manage");
   const parsed = z
     .object({
       eventId: id,
@@ -157,7 +159,7 @@ export async function addAdminGuest(
 }
 
 export async function releaseAdminGuest(eventId: string, guestId: string): Promise<Result> {
-  const { client } = await requireAdmin();
+  const { client } = await requireVoleiPermission("guests.manage");
   if (!id.safeParse(eventId).success || !id.safeParse(guestId).success) return { error: "Convidado inválido." };
   const { error } = await client.rpc("volei_admin_release_guest", { p_event: eventId, p_guest: guestId });
   return done(error);
@@ -392,7 +394,7 @@ export async function saveMemberPreferences(
   return done(error);
 }
 export async function recordPresence(input: unknown): Promise<Result> {
-  const { client } = await requireAdmin();
+  const { client, access } = await requireVoleiPermission("presence.manage");
   const parsed = z
     .object({
       eventId: id,
@@ -403,6 +405,10 @@ export async function recordPresence(input: unknown): Promise<Result> {
     .safeParse(input);
   if (!parsed.success) return { error: "Dados de presença inválidos." };
   const p = parsed.data;
+  if (!access.owner) {
+    const { error } = await client.rpc("volei_record_presence", { p_event: p.eventId, p_member: p.memberId, p_present: p.present, p_guest: p.guest });
+    return done(error);
+  }
   const session = await client
     .from("volei_court_sessions")
     .select("event_id")
@@ -444,7 +450,7 @@ export async function recordPresence(input: unknown): Promise<Result> {
   return done(error);
 }
 export async function closePresence(eventId: string): Promise<Result> {
-  const { client } = await requireAdmin();
+  const { client } = await requireVoleiPermission("presence.manage");
   if (!id.safeParse(eventId).success) return { error: "Jogo inválido." };
   const { error } = await client.rpc("volei_close_presence", {
     p_event: eventId,

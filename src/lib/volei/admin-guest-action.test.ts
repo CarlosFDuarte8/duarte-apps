@@ -36,6 +36,12 @@ function fixture(
         if (name === "zod") return zod;
         if (name === "next/cache")
           return { revalidatePath: (path: string) => invalidations.push(path) };
+        if (name === "@/lib/volei/access") return { requireVoleiPermission: async () => {
+          if (!authorized) throw new Error("Acesso restrito");
+          return { client: { rpc: async (method: string,args: Record<string,string>) => {
+            calls.push({ method,args }); return { error,data: { status: "confirmado",name: args.p_name } };
+          } } };
+        } };
         if (name === "@/lib/volei/auth")
           return {
             requireVoleiAdmin: async () => {
