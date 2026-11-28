@@ -10,13 +10,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect } from "@/components/ui/native-select";
 import "./phone-input.css";
 import countries from "./phone-countries.json";
+import { RequiredMark } from "./required-mark";
 
 export function PhoneField({ label, id, ...props }: ComponentProps<typeof PhoneInput> & { label: string }) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   return <div className="volley-phone-field">
-    <label htmlFor={inputId}>{label}</label>
-    <PhoneInput id={inputId} {...props} />
+    <label htmlFor={inputId}>{label}{props.required && <RequiredMark />}</label>
+    <PhoneInput id={inputId} aria-label={label} {...props} />
   </div>;
 }
 

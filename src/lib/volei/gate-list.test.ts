@@ -17,7 +17,7 @@ const member = (
   is_active: true,
   membership_status: status,
 });
-it("a portaria admite só confirmados aprovados e convidados confirmados vinculados", () => {
+it("a portaria lista membros confirmados e convidados inscritos, separando a liberação para jogar", () => {
   const rows = buildGateList(
     [member("Ana"), member("Reservado"), member("Pendente", "pending")],
     [
@@ -36,8 +36,10 @@ it("a portaria admite só confirmados aprovados e convidados confirmados vincula
       },
     ],
   );
-  expect(rows.map((r) => r.name)).toEqual(["Ana", "Zeca"]);
+  expect(rows.map((r) => r.name)).toEqual(["Ana", "Espera", "Zeca"]);
   expect(rows[1].responsible).toBe("Ana");
+  expect(rows[1].waitingForRelease).toBe(true);
+  expect(rows[2].waitingForRelease).toBe(false);
 });
 
 it("imprime membros antes dos convidados, com assinatura, campo livre e checkbox, sem coluna Tipo", () => {
@@ -46,8 +48,8 @@ it("imprime membros antes dos convidados, com assinatura, campo livre e checkbox
     members,
     members.map(person => ({ member_id: person.id, status: "confirmado" as const })),
     [
-      { id: "guest", member_id: "Zélia", name: "Ana", status: "confirmado" },
-      { id: "guest-2", member_id: "Membro 1", name: "Bia", status: "confirmado" },
+      { id: "guest", member_id: "Zélia", name: "Ana", status: "espera" },
+      { id: "guest-2", member_id: "Membro 1", name: "Bia", status: "espera" },
     ],
   );
   const html = renderToStaticMarkup(createElement(GateListTables, { rows }));
@@ -61,6 +63,9 @@ it("imprime membros antes dos convidados, com assinatura, campo livre e checkbox
   expect(html).not.toContain("Tipo / responsável");
   expect(html.match(/class="gate-checkbox"/g)).toHaveLength(12);
   expect(html).toContain("Responsável: Zélia");
+  expect(html).toContain("Convidados — participação condicionada.");
+  expect(html).toContain("Convidados só jogam após a saída de um membro");
+  expect(html.match(/Aguarda liberação para jogar/g)).toHaveLength(2);
   expect(html.match(/data-slot="blank-print-row"/g)).toHaveLength(6);
   expect(html).toContain("<td>11</td>");
   expect(html).toContain("<td>18</td>");

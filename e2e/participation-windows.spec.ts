@@ -8,7 +8,7 @@ const device = { name: "volley_device_v1", value: "a".repeat(64), domain: "127.0
 test.afterEach(async ({ request }) => { await configure(request, { reset: true }); });
 
 for (const [width,theme] of [[320,"dark"],[1280,"light"]] as const) {
-  test(`${width}px ${theme}: review asks birth first, hides evening class for minors and preserves a blocked registration`, async ({ page,context,request },testInfo) => {
+  test(`${width}px ${theme}: review shows the student question, hides evening class for minors and preserves a blocked registration`, async ({ page,context,request },testInfo) => {
     test.setTimeout(150_000);
     await configure(request, { birthDate: null,reviewed: false });
     await context.addCookies([device]);
@@ -19,11 +19,8 @@ for (const [width,theme] of [[320,"dark"],[1280,"light"]] as const) {
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Confira seus dados" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel("Você é aluno?", { exact: true })).toHaveCount(0);
-    await dialog.getByRole("button", { name: "Continuar com os dados da turma" }).click();
-    await expect(dialog.getByLabel("Você é aluno?", { exact: true })).toHaveCount(0);
+    await expect(dialog.getByLabel("Você é aluno?", { exact: true })).toBeVisible();
     await dialog.getByLabel("Data de nascimento", { exact: true }).fill("2010-01-01");
-    await dialog.getByRole("button", { name: "Continuar com os dados da turma" }).click();
     await dialog.getByLabel("Você é aluno?", { exact: true }).selectOption("yes");
     await dialog.getByRole("checkbox").first().check();
     const hour = dialog.getByLabel("Hora de início da aula", { exact: true });
@@ -49,6 +46,7 @@ for (const [width,theme] of [[320,"dark"],[1280,"light"]] as const) {
     await expect(page.getByText(/Menor de 18/)).toHaveCount(0);
     await context.addCookies([{ name: "sb-127-auth-token",value: fixtureAdminSession(),domain: "127.0.0.1",path: "/" }]);
     await page.goto(`/admin/volei/membros/${member}`);
+    await page.getByRole("tab",{ name: "Participação",exact: true }).click();
     await expect(page.getByText(/Solicitação pendente/)).toContainText("17:00");
     await expect(page.getByLabel("Hora de início da aula", { exact: true })).toHaveValue("17");
     await expect(page.getByRole("button", { name: "Salvar turma validada" })).toBeVisible();
@@ -77,7 +75,6 @@ test("an existing birth date is prefilled and adults can declare their class neu
   await page.getByRole("button", { name: "Confirmar minha presença",exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Confira seus dados" });
   await expect(dialog.getByLabel("Data de nascimento", { exact: true })).toHaveValue("1995-01-01");
-  await dialog.getByRole("button", { name: "Continuar com os dados da turma" }).click();
   await dialog.getByLabel("Você é aluno?", { exact: true }).selectOption("yes");
   await expect(dialog.getByLabel("Hora de início da aula", { exact: true }).locator('option[value="18"]')).toHaveCount(1);
   await expect(dialog).not.toContainText("prioridade");
@@ -89,7 +86,6 @@ test("legacy waiter reviews private data without cancelling or losing the queue 
   await expect(page.getByText(/O horário original da sua inscrição será mantido/)).toBeVisible();
   await page.getByRole("button", { name: "Conferir meus dados",exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Confira seus dados" });
-  await dialog.getByRole("button", { name: "Continuar com os dados da turma" }).click();
   await dialog.getByLabel("Você é aluno?", { exact: true }).selectOption("no");
   await dialog.getByRole("button", { name: "Salvar e continuar" }).click();
   await expect(dialog).toHaveCount(0);

@@ -1,4 +1,5 @@
 "use client";
+import { personInitials } from "@/lib/volei/person-name";
 import { VolleyCard, VolleySectionHeader } from "@/components/volei/page-frame";
 
 import { participationTime } from "@/lib/volei/participation-time";
@@ -11,6 +12,7 @@ import { queueRules } from "@/lib/volei/queue";
 import { Button } from "@/components/ui/button";
 import { VolleyListFilters } from "./list-filters";
 import { matchesName, matchesKind, participantKinds } from "@/lib/volei/list-search";
+import { guestStandbyNotice } from "@/lib/volei/guest-policy";
 type Game = NonNullable<Awaited<ReturnType<typeof publicEvent>>>;
 export function GameRoster({
   game,
@@ -36,17 +38,9 @@ export function GameRoster({
           id: p.member_id,
           name: p.name,
           guest: false,
+          released: true,
+          departed: p.departed,
           student: p.student,
-          confirmedAt: p.confirmed_at,
-          at: p.registered_at,
-        })),
-      ...game.guests
-        .filter((p) => p.status === "confirmado")
-        .map((p) => ({
-          id: p.id,
-          name: p.name,
-          guest: true,
-          student: false,
           confirmedAt: p.confirmed_at,
           at: p.registered_at,
         })),
@@ -57,12 +51,14 @@ export function GameRoster({
         id: p.member_id,
         name: p.name,
         guest: false,
+        released: false,
+        departed: p.departed,
         student: p.student,
         confirmedAt: null,
         at: p.registered_at,
       }));
     const guests = [...game.guests]
-      .filter((p) => p.status === "espera")
+      .filter((p) => ["espera", "confirmado"].includes(p.status))
       .sort(
         (a, b) =>
           a.registered_at.localeCompare(b.registered_at) ||
@@ -72,8 +68,10 @@ export function GameRoster({
         id: p.id,
         name: p.name,
         guest: true,
+        released: p.status === "confirmado",
+        departed: p.departed,
         student: false,
-        confirmedAt: null,
+        confirmedAt: p.confirmed_at,
         at: p.registered_at,
       }));
     return { capacity, reserved, confirmed, waiting, guests };
@@ -93,18 +91,18 @@ export function GameRoster({
       <div className="game-capacity">
         <div>
           <strong>
-            {confirmed.length}
+            {game.occupied}
             <span> / {capacity} jogadores</span>
           </strong>
           <span>
-            {eventFreeSlots(game.event, confirmed.length, reserved)} vagas
+            {eventFreeSlots(game.event, game.occupied, reserved)} vagas
             livres
           </span>
         </div>
         <progress
           max={capacity}
-          value={confirmed.length}
-          aria-label={`${confirmed.length} de ${capacity} vagas ocupadas`}
+          value={game.occupied}
+          aria-label={`${game.occupied} de ${capacity} vagas ocupadas`}
         />
         <small>
           {game.event.max_teams ?? 3} times de 6 · {capacity} jogadores
@@ -149,11 +147,10 @@ export function GameRoster({
         <div className="game-notice is-warning">
           <VolleyIcon name="users" />
           <p>
-            <strong>Uma chance de entrar na quadra.</strong> Membros têm
-            prioridade.{" "}
+            {guestStandbyNotice}{" "}
             {game.event.guests_open_at
-              ? `A liberação de convidados começa em ${new Date(game.event.guests_open_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}, conforme as vagas livres.`
-              : "Os convidados aguardam liberação pelo responsável."}
+              ? `A liberação só pode ocorrer a partir de ${new Date(game.event.guests_open_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}, após uma saída registrada.`
+              : "O administrador registra a saída do membro antes de liberar o convidado."}
           </p>
         </div>
       )}
@@ -168,7 +165,7 @@ export function GameRoster({
           <ol className="game-player-list">
             {visible.map((person) => {
               const time = participationTime(
-                tab === "confirmed" ? "confirmado" : "espera",
+                person.released ? "confirmado" : "espera",
                 person.at,
                 person.confirmedAt,
               );
@@ -178,17 +175,13 @@ export function GameRoster({
                     {String(person.position).padStart(2, "0")}
                   </span>
                   <span className="game-player-avatar">
-                    {person.name
-                      .split(" ")
-                      .slice(0, 2)
-                      .map((n) => n[0])
-                      .join("")}
+                    {personInitials(person.name)}
                   </span>
                   <div>
                     <strong>{person.name}</strong>
                     <small>
-                      {person.guest
-                        ? "Convidado"
+                      {person.departed ? "Saiu da quadra" : person.guest
+                        ? person.released ? "Convidado · liberado para jogar" : "Convidado · aguarda saída de membro e liberação"
                         : tab === "confirmed"
                           ? person.student
                             ? "Aluno confirmado"
@@ -204,10 +197,10 @@ export function GameRoster({
                     )}
                   </div>
                   <span
-                    className={`game-player-mark ${tab !== "confirmed" ? "is-waiting" : ""}`}
+                    className={`game-player-mark ${!person.released ? "is-waiting" : ""}`}
                   >
                     <VolleyIcon
-                      name={tab === "confirmed" ? "check" : "clock"}
+                      name={person.released ? "check" : "clock"}
                     />
                   </span>
                 </li>
@@ -224,7 +217,7 @@ export function GameRoster({
                 ? "A primeira vaga pode ser sua"
                 : tab === "waiting"
                   ? "Ninguém na espera por enquanto"
-                  : "Nenhum convidado aguardando"}
+                  : "Nenhum convidado inscrito"}
             </h3>
             <p>
               {tab === "confirmed"

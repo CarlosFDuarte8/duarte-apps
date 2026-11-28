@@ -7,6 +7,7 @@ import { displayPhone } from "@/lib/volei/phone";
 import { formatDate } from "@/lib/volei/domain";
 import type { GuestProfileRow } from "@/lib/volei/repository";
 import "./profile.css";
+import { GuestMembershipActions } from "./guest-membership-actions";
 export function GuestDirectory({ guests }: { guests: GuestProfileRow[] }) {
   return (
     <div className="vp-guest-list">
@@ -37,6 +38,15 @@ export function GuestDirectory({ guests }: { guests: GuestProfileRow[] }) {
                 : "Telefone não informado"}{" "}
               · {ageLabel(guest.birth_date)}
             </small>
+            <GuestMembershipActions
+              guest={{
+                id: guest.id,
+                name: guest.name,
+                phone: guest.phone,
+                birth_date: guest.birth_date,
+                member_link: guest.member_link,
+              }}
+            />
           </div>
           <Button asChild variant="outline">
             <Link href={`/admin/volei/convidados/${guest.id}`}>

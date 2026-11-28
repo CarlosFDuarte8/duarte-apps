@@ -12,7 +12,8 @@ type Result = { error: string };
 export function useRun({
   revalidated = false,
   successMessage = "Alterações salvas.",
-}: { revalidated?: boolean; successMessage?: string } = {}) {
+  notify = true,
+}: { revalidated?: boolean; successMessage?: string; notify?: boolean } = {}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
@@ -20,7 +21,7 @@ export function useRun({
   const [message, setMessage] = useState("Salvando alterações…");
   const [recovery, setRecovery] = useState<"none" | "not-sent" | "uncertain">("none");
   const lock = useRef(false);
-  useOperationStatus(pending, message, error, success);
+  useOperationStatus(notify && pending, message, notify ? error : "", notify ? success : "");
   function run(
     action: () => Promise<Result>,
     after?: () => void,

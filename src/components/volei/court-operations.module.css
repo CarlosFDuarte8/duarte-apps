@@ -1,0 +1,454 @@
+.board,
+.game,
+.call {
+  display: grid;
+  gap: var(--v-directory-gap);
+  min-width: 0;
+  color: var(--vm-ink);
+}
+.secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--v-field-gap);
+}
+.secondary > :first-child {
+  margin-right: auto;
+}
+:global(.volley-app) .hubActions {
+  padding: var(--v-directory-padding);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v-field-gap);
+}
+:global(.volley-app[data-ui="quadra"])
+  .board
+  .hubActions
+  > :global([data-slot="button"]) {
+  justify-content: flex-start;
+  min-height: var(--v-control-height);
+}
+.hubActions > :global([data-slot="button"]) > span {
+  flex: 1;
+  text-align: left;
+}
+.hubActions > :global([data-slot="button"]) > svg:last-child:not(:first-child) {
+  margin-left: auto;
+}
+.secondarySection {
+  padding: var(--v-directory-padding);
+  border: 1px solid var(--vm-line);
+  border-radius: var(--v-directory-radius);
+  background: var(--vm-surface);
+}
+.secondarySection > summary,
+.waitingTeam > summary {
+  min-height: var(--v-control-height);
+  align-content: center;
+  cursor: pointer;
+  color: var(--vm-ink);
+  font-size: var(--v-text-label);
+  font-weight: 600;
+}
+.secondarySection[open] > summary {
+  margin-bottom: var(--v-field-gap);
+}
+.hint {
+  margin: 0;
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+  line-height: var(--v-line-height);
+}
+.operationMessage {
+  margin: 0;
+  color: var(--vm-component-success-ink);
+  font-size: var(--v-text-label);
+}
+.callHeader,
+.liveHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+}
+.callHeader h1 {
+  margin: 0;
+  font-size: var(--v-title-section);
+  line-height: 1.3;
+  letter-spacing: -0.4px;
+}
+.callHeader p {
+  margin: 4px 0 0;
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.liveHeader {
+  justify-content: space-between;
+}
+.liveHeader h2 {
+  margin: 2px 0 0;
+  font-size: var(--v-directory-hero-title);
+  line-height: 1.3;
+}
+.liveHeader small {
+  font-size: var(--v-text-small);
+  color: var(--vm-component-success-ink);
+  letter-spacing: 0.08em;
+  font-weight: 600;
+}
+.liveTabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--vm-page);
+}
+:global(.volley-app) .callPanel {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.searchBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--v-field-gap);
+  padding: var(--v-directory-padding) var(--v-directory-padding) 0;
+}
+.selectionTools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--v-field-gap);
+  padding: 0 var(--v-directory-padding);
+  min-height: var(--v-control-height);
+}
+.selectionTools > label {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-height: var(--v-control-height);
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.callPanel > .hint {
+  padding: var(--v-directory-gap);
+}
+.people {
+  margin: 0;
+  padding: 0 var(--v-directory-padding);
+  list-style: none;
+}
+.personRow {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-width: 0;
+  min-height: var(--v-court-row-height);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--vm-line);
+}
+.personRow:last-child {
+  border-bottom: 0;
+}
+.personRow[data-selected] {
+  background: var(--vm-subtle);
+}
+.personRow :global(.vp-avatar) {
+  background: var(--vm-subtle);
+  color: var(--vm-muted);
+  flex-shrink: 0;
+  width: var(--v-court-avatar);
+  height: var(--v-court-avatar);
+  font-size: var(--v-text-small);
+}
+.personCopy {
+  flex: 1;
+  min-width: 0;
+}
+.personCopy > strong {
+  display: block;
+  color: var(--vm-ink);
+  font-size: var(--v-directory-name-size);
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.personMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0 5px;
+  min-width: 0;
+  color: var(--vm-muted);
+}
+.personMeta small,
+.guest {
+  font-size: var(--v-text-small);
+}
+.guest {
+  color: var(--vm-muted);
+}
+.personAction {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 4px;
+  flex-shrink: 0;
+  max-width: 108px;
+}
+.personAction :global([data-slot="button"]) {
+  font-size: var(--v-text-small);
+}
+:global(.volley-app[data-ui="quadra"]) .checkTarget {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  align-self: stretch;
+  width: 32px;
+  min-height: var(--v-control-height);
+  cursor: pointer;
+}
+.arrived {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: var(--v-control-radius);
+  background: var(--vm-component-success-surface);
+  color: var(--vm-component-success-ink);
+  font-size: var(--v-text-small);
+}
+.arrived svg {
+  width: 13px;
+  height: 13px;
+}
+.waiting,
+.selectedLabel {
+  font-size: var(--v-text-small);
+  color: var(--vm-component-warning-ink);
+}
+.selectedLabel {
+  display: block;
+}
+.empty {
+  margin: 0;
+  padding: var(--v-card-padding);
+  color: var(--vm-muted);
+  text-align: center;
+  font-size: var(--v-text-label);
+}
+.filterOption {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-height: var(--v-control-height);
+  padding: 8px 12px;
+  font-size: var(--v-text-label);
+  color: var(--vm-ink);
+  cursor: pointer;
+  border-radius: var(--v-control-radius);
+}
+.filterOption[data-highlighted] {
+  background: var(--vm-subtle);
+}
+.call[data-batch-active] {
+  padding-bottom: var(--v-court-batch-space);
+}
+.batchBar {
+  position: fixed;
+  z-index: 90;
+  bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(700px, calc(100% - 32px));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--v-field-gap);
+  padding: 12px;
+  border: 1px solid var(--vm-line);
+  border-radius: var(--v-control-radius);
+  background: var(--vm-surface);
+  box-shadow: var(--v-card-shadow);
+}
+.batchBar > span {
+  color: var(--vm-muted);
+  font-size: var(--v-text-label);
+}
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v-field-gap);
+}
+:global(.volley-app) .team {
+  padding: var(--v-directory-padding);
+  gap: var(--v-field-gap);
+}
+.team header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.team h3 {
+  margin: 0;
+  font-size: var(--v-title-subsection);
+}
+.team small {
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.teamPlayers {
+  display: grid;
+  gap: var(--v-field-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.teamPlayers li {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+  color: var(--vm-ink);
+  min-width: 0;
+  font-size: var(--v-text-label);
+}
+.teamPlayers li > span:last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.teamPlayers :global(.vp-avatar) {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  font-size: var(--v-text-small);
+}
+.waitingTeam {
+  border: 1px solid var(--vm-line);
+  border-radius: var(--v-control-radius);
+  padding: 0 var(--v-directory-padding);
+  background: var(--vm-surface);
+}
+.waitingTeam[open] {
+  padding-bottom: var(--v-directory-padding);
+}
+.waitingTeam p {
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+:global(.volley-app) .scoreboard {
+  padding: var(--v-directory-padding);
+  gap: var(--v-field-gap);
+}
+.scoreCaption {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--v-field-gap);
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.scoreTeams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--v-field-gap);
+}
+.scoreSide {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: var(--v-field-gap);
+  border: 1px solid var(--vm-line);
+  border-radius: var(--v-control-radius);
+  background: var(--vm-subtle);
+}
+.scoreSide h3 {
+  margin: 0;
+  font-size: var(--v-title-subsection);
+}
+.scoreSide > output {
+  font-size: var(--v-court-score-size);
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--vm-ink);
+}
+.scoreSide > div {
+  display: flex;
+  gap: var(--v-field-gap);
+}
+.clock,
+.clock > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-field-gap);
+}
+.clock {
+  flex-wrap: wrap;
+}
+.clock svg {
+  width: 16px;
+  height: 16px;
+}
+.clock output {
+  font-size: var(--v-title-section);
+  font-variant-numeric: tabular-nums;
+}
+:global(.volley-app) .start,
+:global(.volley-app) .gameActions {
+  padding: var(--v-directory-padding);
+  gap: var(--v-field-gap);
+}
+.start h3,
+.gameActions h3 {
+  margin: 0;
+}
+.start p {
+  margin: 0;
+  color: var(--vm-muted);
+  font-size: var(--v-text-label);
+}
+@media (max-width: 1024px) {
+  .batchBar:not([data-live]) {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 760px) {
+  :global(.volley-app) .hubActions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .personRow {
+    gap: 6px;
+  }
+  .checkTarget {
+    width: 26px;
+  }
+  .personAction {
+    max-width: 76px;
+    flex-direction: column;
+  }
+  .personAction :global([data-slot="button"]) {
+    padding-inline: 8px;
+  }
+  .personMeta {
+    gap: 0;
+  }
+  .batchBar > :global([data-slot="button"]):last-child {
+    width: 100%;
+  }
+  .batchBar[data-live] {
+    z-index: 130;
+  }
+  .teams:not([data-live]) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .teams[data-live] .team {
+    padding: var(--v-field-gap);
+  }
+  .teams[data-live] .teamPlayers {
+    font-size: var(--v-text-small);
+  }
+}

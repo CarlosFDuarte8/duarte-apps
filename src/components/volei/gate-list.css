@@ -73,6 +73,18 @@
   font-size: 12px;
   line-height: 1.8;
 }
+.gate-guest-notice {
+  margin: 16px 0 0;
+  padding: 10px;
+  border: 1px solid currentColor;
+  font-size: 12px;
+  line-height: 1.5;
+  break-inside: avoid;
+  break-after: avoid;
+}
+@media print {
+  .gate-guest-notice { margin-top: 10px; padding: 6px; font-size: 10px; }
+}
 .gate-sheet footer small {
   font-size: 10px;
 }

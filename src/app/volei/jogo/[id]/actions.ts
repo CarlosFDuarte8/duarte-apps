@@ -1,11 +1,9 @@
 ﻿"use server";
-import { randomBytes } from "node:crypto";
 import { z } from "zod";
-import { studentClassSchema } from "@/lib/volei/students";
+import { requestMembership } from "../../registration-actions";
 import { revalidatePath } from "next/cache";
 import { serviceClient } from "@/lib/escalas/supabase";
 import {
-  bindDevice,
   deviceSecret,
   hashDevice,
 } from "@/lib/volei/player-session";
@@ -31,38 +29,9 @@ function errorMessage(error: { code?: string; message: string }) {
 export async function registerForGame(
   input: unknown,
 ): Promise<{ error: string }> {
-  const parsed = z
-    .object({
-      enrollment: studentClassSchema,
-      eventId: z.uuid(),
-      name: z.string().trim().min(2, "Informe seu nome completo.").max(100),
-      phone: phoneSchema,
-      birthDate: requiredBirthDateSchema,
-    })
-    .safeParse(input);
-  if (!parsed.success)
-    return {
-      error:
-        parsed.error.issues[0]?.message ?? "Confira os dados da inscrição.",
-    };
-  const secret = (await deviceSecret()) ?? randomBytes(32).toString("hex");
-  const { eventId, name, phone, enrollment, birthDate } = parsed.data;
-  const { error } = await serviceClient().rpc(
-    "volei_register_participation_profile",
-    {
-      p_event: eventId,
-      p_name: name,
-      p_phone: phone,
-      p_secret_hash: hashDevice(secret),
-      p_days: enrollment.days,
-      p_class_time: enrollment.classTime,
-      p_birth_date: birthDate,
-    },
-  );
-  if (error) return { error: errorMessage(error) };
-  await bindDevice(secret);
-  refresh();
-  return { error: "" };
+  const event = z.object({ eventId: z.uuid() }).safeParse(input);
+  if (!event.success) return { error: "Confira o jogo da inscrição." };
+  return requestMembership(input);
 }
 export async function manageGame(input: unknown): Promise<{ error: string }> {
   const parsed = z

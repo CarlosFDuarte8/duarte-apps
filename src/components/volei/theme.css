@@ -243,10 +243,6 @@
 .volley-app:not(.vc-game-overlay) :is( .vc-metrics span) {
   color: var(--vm-muted);
 }
-.volley-app:not(.vc-game-overlay) .vm-members-filters {
-  background: var(--vm-component-surface, #fafcff);
-  border-color: var(--vm-line);
-}
 .volley-app:not(.vc-game-overlay) .vm-members-table th {
   font-size: 10px;
   background: var(--vm-component-surface, #f8faff);

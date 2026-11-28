@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { formatPersonName } from "./person-name";
 
 export type AttendanceStatus =
   | "confirmado"
@@ -83,7 +84,8 @@ export const memberNameSchema = z
   .string()
   .trim()
   .min(1, "Informe o nome.")
-  .max(100);
+  .max(100)
+  .overwrite(formatPersonName);
 export const reasonSchema = z
   .string()
   .trim()
@@ -156,7 +158,7 @@ export function isEventOpen(event: VoleiEvent, now = today()) {
 export function buildWhatsAppText(
   event: VoleiEvent,
   names: string[],
-  guests: { name: string; responsible: string }[] = [],
+  guests: { name: string; responsible: string; waitingForRelease?: boolean }[] = [],
 ) {
   const sorted = [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
   const sortedGuests = [...guests].sort((a, b) =>
@@ -179,14 +181,22 @@ export function buildWhatsAppText(
     ...(sortedGuests.length
       ? [
           ...(sorted.length ? [""] : []),
-          "*Convidados confirmados*",
+          "*Convidados*",
           ...sortedGuests.map(
             (guest, i) =>
-              `${String(sorted.length + i + 1).padStart(2, "0")}. ${guest.name} (convidado de ${guest.responsible})`,
+              `${String(sorted.length + i + 1).padStart(2, "0")}. ${guest.name} (convidado de ${guest.responsible})${guest.waitingForRelease ? " — aguarda saída de membro e liberação para jogar" : ""}`,
           ),
         ]
       : []),
     "",
     `Total: ${sorted.length + sortedGuests.length}`,
+    "",
+    "⚠️ *Atenção à organização*",
+    "",
+    "Os membros confirmados têm sua vaga garantida. Membros que ficaram na lista de espera podem comparecer, mas devem aguardar uma vaga e a liberação da organização para jogar.",
+    "",
+    "*Convidados só poderão jogar após a saída de um membro e a autorização da organização.* Havendo membros na espera, eles têm prioridade.",
+    "",
+    "Pedimos que todos respeitem essa ordem e aguardem a orientação da organização antes de entrar na quadra. 🏐",
   ].join("\n");
 }

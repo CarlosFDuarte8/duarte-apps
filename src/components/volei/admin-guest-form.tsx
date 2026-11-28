@@ -42,8 +42,8 @@ export function AdminGuestForm({
         <p>É necessário ter um membro inscrito e aprovado como responsável.</p>
       ) : (
         <p>
-          Com vaga livre, o convidado será confirmado. Sem vaga, entrará na
-          espera.
+          O convidado entra na espera, sem reservar vaga. Só poderá jogar após
+          a saída de um membro registrada na quadra e sua liberação pelo administrador.
         </p>
       )}
       <form
@@ -56,7 +56,7 @@ export function AdminGuestForm({
               const result = await addAdminGuest(eventId, memberId, name);
               if (!result.error) {
                 setReceipt(
-                  `${result.name}: ${result.status === "confirmado" ? "confirmado — já consta na lista do jogo" : "na lista de espera — aguarde a liberação de vaga"}.`,
+                  `${result.name}: ${result.status === "confirmado" ? "já liberado para jogar" : "na lista de convidados — consta na portaria e aguarda liberação para jogar"}.`,
                 );
                 setName("");
               }

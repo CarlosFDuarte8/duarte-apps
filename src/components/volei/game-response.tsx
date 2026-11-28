@@ -1,18 +1,18 @@
 "use client";
+import { personInitials } from "@/lib/volei/person-name";
+import { guestStandbyNotice } from "@/lib/volei/guest-policy";
 import { VolleyCard, VolleySectionHeader } from "@/components/volei/page-frame";
 
-import { ParticipationFields } from "./participation-fields";
+import { MemberAccessForm } from "./member-access-form";
+import { MembershipNotice } from "./membership-notice";
 import { ParticipationReview } from "./participation-review";
-import type { EnrollmentDraft, ParticipationProfile } from "@/lib/volei/students";
+import type { ParticipationProfile } from "@/lib/volei/students";
 import type { AdmissionWindow } from "@/lib/volei/admission";
 import { useId, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  registerForGame,
   manageGame,
 } from "@/app/volei/jogo/[id]/actions";
-import { identifyByPhone } from "@/app/volei/access-actions";
 import { attendanceLabels, displayPhone } from "@/lib/volei/phone";
 import type { AttendanceStatus } from "@/lib/volei/domain";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import { VolleyIcon } from "./volley-icon";
 import { PhoneField } from "./phone-input";
 import { useCopy, useRun } from "./use-run";
 import { QueuePosition } from "./queue-position";
+import { useGuestMemberCheck } from "./guest-member-check";
 export type MyGame = {
   name: string;
   phone: string;
@@ -41,6 +42,7 @@ export function GameResponse({
   finished = false,
   admission,
   eventDate,
+  noticeIssue,
 }: {
   eventId: string;
   open: boolean;
@@ -49,30 +51,25 @@ export function GameResponse({
   finished?: boolean;
   admission: AdmissionWindow;
   eventDate: string;
+  noticeIssue?: string | null;
 }) {
-  const [phone, setPhone] = useState("");
-  const [enrollment, setEnrollment] = useState<EnrollmentDraft>({ isStudent: null, days: [], classTime: "" });
-  const [ready, setReady] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
-  const [name, setName] = useState("");
-  const [birthDate, setBirthDate] = useState("");
-  const [register, setRegister] = useState(false);
   const [guest, setGuest] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
   const { copy, copied } = useCopy();
   const { run: execute, pending, success, feedback } = useRun({ revalidated: true, successMessage: "" });
-  const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const participating =
     mine?.status === "confirmado" || mine?.status === "espera";
   const approved = mine?.membershipStatus === "approved";
-  const canJoin = open && admission.open && approved && mine?.active && !mine.blocked;
+  const canJoin = open && admission.open && approved && mine?.active && !mine.blocked && !noticeIssue;
   const activeGuest =
     mine?.guest &&
     (mine.guest.status === "confirmado" || mine.guest.status === "espera");
+  const guestMember = useGuestMemberCheck(guest,!!participating && !!approved && !activeGuest && !finished);
   function run(action: () => Promise<{ error: string }>, success: string) {
-    execute(action, () => dialog.current?.close(), mine ? "Atualizando sua participação…" : "Enviando cadastro para aprovação…", success);
+    execute(action, () => dialog.current?.close(), "Atualizando sua participação…", success);
   }
   return (
     <VolleyCard as="section" className="game-signup" id="minha-presenca">
@@ -81,11 +78,7 @@ export function GameResponse({
         <>
           <div className="game-identity">
             <span className="game-avatar">
-              {mine.name
-                .split(" ")
-                .slice(0, 2)
-                .map((n) => n[0])
-                .join("")}
+              {personInitials(mine.name)}
             </span>
             <div>
               <strong>{mine.name}</strong>
@@ -112,28 +105,7 @@ export function GameResponse({
             </Button>
           )}
           {!approved ? (
-            <div className="game-notice is-warning">
-              <VolleyIcon name="clock" />
-              <div>
-                <strong>
-                  {mine.membershipStatus === "pending"
-                    ? "Cadastro aguardando aprovação"
-                    : "Cadastro não aprovado"}
-                </strong>
-                <p>
-                  {mine.membershipStatus === "pending"
-                    ? "O responsável precisa aprovar sua entrada no grupo antes de você confirmar presença. Volte por este mesmo navegador para acompanhar."
-                    : "Fale com o responsável pelo grupo para verificar seu cadastro."}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.refresh()}
-                >
-                  Atualizar situação
-                </Button>
-              </div>
-            </div>
+            <MembershipNotice status={mine.membershipStatus} />
           ) : (
             <>
               <div
@@ -164,6 +136,7 @@ export function GameResponse({
               )}
               {!participating && admission.state !== "open" && <p role="status" className="game-notice">{admission.message}</p>}
               {profileSaved && <p role="status" className="volley-muted">Dados do cadastro atualizados.</p>}
+              {!participating && noticeIssue && <p role="status" className="game-notice is-warning">Confira as orientações da organização antes de confirmar. <Link className="underline" href="/volei/avisos">Abrir Central de avisos</Link></p>}
               {!mine.profile.reviewed ? <ParticipationReview eventId={eventId} eventDate={eventDate} profile={mine.profile} participating={participating} waiting={mine.status === "espera"} onSaved={() => setProfileSaved(true)} disabled={pending || !open || finished || !mine.active || mine.blocked} /> : !participating && (
                 <form
                   className="game-form"
@@ -197,8 +170,8 @@ export function GameResponse({
                         <strong>{mine.guest!.name}</strong>
                         <span>
                           {mine.guest!.status === "confirmado"
-                            ? "Confirmado · consta na portaria"
-                            : "Aguardando vaga · membros têm prioridade"}
+                            ? "Liberado pelo administrador para jogar"
+                            : "Consta na portaria · aguarda saída de membro e liberação para jogar"}
                         </span>
                         {mine.guest!.status === "espera" && <QueuePosition position={mine.guest!.queuePosition} guest />}
                       </div>
@@ -239,6 +212,7 @@ export function GameResponse({
                       className="game-form"
                       onSubmit={(e) => {
                         e.preventDefault();
+                        if (guestMember.duplicate) return;
                         run(
                           () =>
                             manageGame({
@@ -254,9 +228,7 @@ export function GameResponse({
                       <div className="game-notice is-warning">
                         <VolleyIcon name="users" />
                         <p>
-                          <strong>Membros têm prioridade.</strong> O convidado
-                          aguarda liberação e só poderá entrar se estiver
-                          confirmado na lista do dia.
+                          {guestStandbyNotice}
                         </p>
                       </div>
                       <label>
@@ -271,6 +243,7 @@ export function GameResponse({
                         />
                       </label>
                       <div>
+                        {guestMember.notice}
                         <PhoneField label="Telefone do convidado"
                           value={guestPhone}
                           onChange={setGuestPhone}
@@ -284,7 +257,7 @@ export function GameResponse({
                       <Button
                         type="submit"
                         variant="outline"
-                        disabled={pending || !canJoin}
+                        disabled={pending || !canJoin || guestMember.duplicate}
                       >
                         Solicitar vaga para convidado
                       </Button>
@@ -304,101 +277,7 @@ export function GameResponse({
             </>
           )}
         </>
-      ) : (
-        <form
-          className="game-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (pending) return;
-            if (register && !ready) { e.currentTarget.querySelector<HTMLButtonElement>("[data-participation-next]")?.click(); return; }
-            if (register)
-              run(
-                () =>
-                  registerForGame({
-                    eventId,
-                    name,
-                    phone,
-                    birthDate,
-                    enrollment,
-                  }),
-                "Cadastro enviado para aprovação.",
-              );
-            else {
-              execute(async () => {
-                const result = await identifyByPhone(phone);
-                if (!result.error) setRegister(!result.found);
-                return result;
-              }, undefined, "Consultando seu telefone…", "");
-            }
-          }}
-        >
-          <p className="game-description">
-            Já faz parte do grupo? Informe seu celular para confirmar presença.
-            Novos cadastros precisam da aprovação do responsável.
-          </p>
-            <PhoneField label="Celular com DDD"
-              id={`${id}-phone`}
-              value={phone}
-              onChange={(value) => {
-                setPhone(value);
-                setReady(false);
-                if (register) setRegister(false);
-              }}
-              maxLength={22}
-              placeholder="(61) 99999-9999"
-              required
-            />
-          {register && (
-            <>
-              <div className="game-notice is-warning">
-                <p>
-                  Este número ainda não está cadastrado. Informe seu nome para
-                  solicitar entrada no grupo. Isso não reserva nem confirma
-                  vaga.
-                </p>
-              </div>
-              <label htmlFor={`${id}-name`}>
-                Seu nome completo
-                <Input
-                  id={`${id}-name`}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  minLength={2}
-                  maxLength={100}
-                  autoComplete="name"
-                />
-              </label>
-              <ParticipationFields birthDate={birthDate} onBirthDateChange={setBirthDate} enrollment={enrollment} onEnrollmentChange={setEnrollment} onReadyChange={setReady} disabled={pending} onDate={eventDate} />
-            </>
-          )}
-          {feedback}
-          <Button
-            type="submit"
-            disabled={register && !ready}
-            loading={pending}
-            loadingText={
-              register ? "Enviando cadastro…" : "Consultando telefone…"
-            }
-          >
-            {pending
-              ? "Verificando…"
-              : register
-                ? "Solicitar aprovação do cadastro"
-                : "Continuar com meu celular"}
-            <VolleyIcon name="arrow" />
-          </Button>
-          <div className="game-privacy-note">
-            <VolleyIcon name="shield" />
-            <p>
-              Seu telefone fica privado. Volte por este navegador para gerenciar
-              a inscrição. Se trocar de aparelho, peça a liberação ao
-              responsável. O número ainda não é validado por SMS.
-              {" "}<Link className="underline underline-offset-2" href="/volei/privacidade">Política de Privacidade</Link>.
-            </p>
-          </div>
-        </form>
-      )}
+      ) : <MemberAccessForm eventId={eventId} eventDate={eventDate} />}
       {!open && (
         <p className="game-notice">
           Novas confirmações encerradas.{" "}

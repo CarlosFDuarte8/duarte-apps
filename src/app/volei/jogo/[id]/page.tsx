@@ -16,6 +16,8 @@ import { guestQueuePosition, memberQueuePosition } from "@/lib/volei/queue";
 import { EventLinks } from "@/components/volei/event-links";
 import { ownParticipationProfile } from "@/lib/volei/participation-profile";
 import { admissionForEvent } from "@/lib/volei/participation-policy";
+import { ownNoticeContext,publicNotices } from "@/lib/volei/notice-repository";
+import { NoticeFeed } from "@/components/volei/notice-feed";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -28,9 +30,8 @@ export default async function Page({
   const { event, attendance, guests } = game;
   const open = isEventOpen(event);
   const admission = admissionForEvent(event, player);
-  const confirmed =
-    attendance.filter((p) => p.status === "confirmado").length +
-    guests.filter((p) => p.status === "confirmado").length;
+  const notices = player ? await ownNoticeContext(player.id,event.date) : { notices: await publicNotices(),issue: null };
+  const confirmed = game.occupied;
   const reserved = attendance.filter((p) => p.status === "reservado").length;
   const ownGuest = player
     ? await serviceClient()
@@ -111,6 +112,7 @@ export default async function Page({
         />}
       />
       <EventLinks event={event} />
+      <NoticeFeed context={notices} identified={!!player} />
       <div className="game-summary-strip">
         <span>
           <VolleyIcon name="users" />
@@ -138,6 +140,7 @@ export default async function Page({
       </nav>
       <div className="game-page-grid">
         <GameResponse
+          noticeIssue={notices.issue}
           eventId={id}
           eventDate={event.date}
           open={open}

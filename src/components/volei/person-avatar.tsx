@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import "./profile.css";
+import { personInitials } from "@/lib/volei/person-name";
 export function PersonAvatar({
   name,
   photoUrl,
@@ -25,12 +26,7 @@ export function PersonAvatar({
         />
       ) : (
         <span aria-hidden="true">
-          {name
-            .trim()
-            .split(/\s+/)
-            .slice(0, 2)
-            .map((part) => part[0])
-            .join("")}
+          {personInitials(name)}
         </span>
       )}
     </span>

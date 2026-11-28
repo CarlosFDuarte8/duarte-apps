@@ -24,14 +24,16 @@ export function buildGateList(
         name: allowed.get(a.member_id)!,
         type: "Membro",
         responsible: "—",
+        waitingForRelease: false,
       })),
     ...guests
-      .filter((g) => g.status === "confirmado" && allowed.has(g.member_id))
+      .filter((g) => ["confirmado", "espera"].includes(g.status) && allowed.has(g.member_id))
       .map((g) => ({
         key: g.id,
         name: g.name,
         type: "Convidado",
         responsible: allowed.get(g.member_id)!,
+        waitingForRelease: g.status !== "confirmado",
       })),
   ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
 }

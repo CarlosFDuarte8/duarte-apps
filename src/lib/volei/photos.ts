@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import sharp from "sharp";
+import { prepareProfilePhoto } from "./profile-photo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/escalas/supabase";
 import { birthDateSchema, duplicateMemberMessage, requiredBirthDateSchema, emergencyContactSchema } from "./profile";
@@ -54,28 +54,9 @@ export async function saveProfilePhoto(
   let photoPath = person.photo_path ?? null;
   let uploaded: string | null = null;
   if (file instanceof File && file.size > 0) {
-    if (
-      file.size > 1024 * 1024 ||
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
-    )
-      return { error: "Escolha uma foto JPG, PNG ou WebP de até 1 MB." };
-    let image: Buffer;
-    try {
-      const input = sharp(Buffer.from(await file.arrayBuffer()), {
-        limitInputPixels: 40000000,
-        animated: false,
-      });
-      const metadata = await input.metadata();
-      if (!["jpeg", "png", "webp"].includes(metadata.format ?? ""))
-        return { error: "O arquivo não é uma foto válida." };
-      image = await input
-        .rotate()
-        .resize(512, 512, { fit: "cover" })
-        .webp({ quality: 82 })
-        .toBuffer();
-    } catch {
-      return { error: "Não foi possível ler esta foto. Escolha outra imagem." };
-    }
+    const prepared = await prepareProfilePhoto(file);
+    if (!prepared.image) return { error: prepared.error };
+    const image = prepared.image;
     photoPath = `${table === "volei_members" ? "members" : "guests"}/${person.id}/${randomUUID()}.webp`;
     const { error } = await serviceClient()
       .storage.from(bucket)

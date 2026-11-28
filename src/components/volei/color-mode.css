@@ -321,9 +321,6 @@ body:has(.volley-app) .vn-popover .vn-view-all {
 :root[data-volley-theme="dark"]
   .volley-app
   :is(
-    .vm-members-filters,
-    .vm-members-more-filters,
-    .vm-members-search,
     .vm-create-fields
   ) {
   background: var(--vm-surface);
@@ -358,8 +355,6 @@ body:has(.volley-app) .vn-popover .vn-view-all {
 :root[data-volley-theme="dark"]
   .volley-app
   :is(
-    .vm-members-filters label,
-    .vm-members-results,
     .vm-muted,
     .vp-member-age
   ),
@@ -374,7 +369,6 @@ body:has(.volley-app) .vn-popover .vn-view-all {
   :is(
     .vm-members-table,
     .vm-members-toolbar,
-    .vm-members-filters,
     .vm-members-table tr,
     .vm-members-table th,
     .vm-members-table td

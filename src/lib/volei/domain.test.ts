@@ -29,7 +29,7 @@ it("desconta reservas e confirmados sem exibir vagas negativas", () => {
 describe("domínio do vôlei", () => {
   it("monta o texto do WhatsApp em ordem alfabética", () => {
     const text = buildWhatsAppText(event, ["Zeca", "Ana"]);
-    expect(text).toBe(
+    expect(text.split("\n\n⚠️")[0]).toBe(
       "*Vôlei*\nQuarta, 28/10\nHorário: 19h\nLocal: Quadra\n\n01. Ana\n02. Zeca\n\nTotal: 2",
     );
   });
@@ -43,9 +43,10 @@ describe("domínio do vôlei", () => {
     ];
     const text = buildWhatsAppText(event, ["Carlos", "Bruna"], guests);
     expect(text).toContain(
-      "01. Bruna\n02. Carlos\n\n*Convidados confirmados*\n03. Ana (convidado de Bruna)\n04. Zeca (convidado de Carlos)",
+      "01. Bruna\n02. Carlos\n\n*Convidados*\n03. Ana (convidado de Bruna)\n04. Zeca (convidado de Carlos)",
     );
-    expect(text).toContain("Total: 4");
+    expect(text).toContain("Total: 4\n\n⚠️ *Atenção à organização*");
+    expect(text).toContain("*Convidados só poderão jogar após a saída de um membro e a autorização da organização.* Havendo membros na espera, eles têm prioridade.");
     expect(guests[0].name).toBe("Zeca");
   });
   it("não apresenta lista vazia quando apenas convidados estão confirmados", () => {
@@ -58,7 +59,7 @@ describe("domínio do vôlei", () => {
     expect(text).toContain("01. Visitante (convidado de Carlos)");
     expect(text).toContain("Total: 1");
   });
-  it("não compartilha convidados em espera ou cancelados, nem vinculados a membro bloqueado", () => {
+  it("identifica convidados em espera sem incluir cancelados ou vinculados a membro bloqueado", () => {
     const members = [
       {
         id: "sponsor",
@@ -103,8 +104,9 @@ describe("domínio do vôlei", () => {
     );
     const text = buildWhatsAppText(event, ["Carlos"], guests);
     expect(text).toContain("02. Confirmado (convidado de Carlos)");
-    expect(text).toContain("Total: 2");
-    expect(text).not.toMatch(/Espera|Cancelado|Indisponível/);
+    expect(text).toContain("Total: 3");
+    expect(text).toContain("Espera (convidado de Carlos) — aguarda saída de membro e liberação para jogar");
+    expect(text).not.toMatch(/Cancelado|Indisponível/);
   });
   it("calcula meses e dias", () => {
     expect(shiftMonth("2026-12", 1)).toBe("2027-01");

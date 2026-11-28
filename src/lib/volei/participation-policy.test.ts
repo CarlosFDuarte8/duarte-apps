@@ -55,3 +55,11 @@ it("exige resposta explícita e horário válido sem aceitar aprovação enviada
   expect(studentClassSchema.parse({ isStudent: true,days: [4,2,2],classTime: "18:00",approved: true })).toEqual({ days: [2,4],classTime: "18:00" });
   expect(studentClassSchema.parse({ isStudent: false,days: [2],classTime: "18:00" })).toEqual({ days: [],classTime: null });
 });
+
+it("exige correção de data antiga abaixo de 14, mesmo revisada ou com aniversário antes do jogo", () => {
+  const member = { ...student, birth_date: "2012-11-24" };
+  const now = new Date("2026-11-23T12:00:00-03:00");
+  expect(admissionForEvent(event, member, now)).toMatchObject({ open: false, state: "review" });
+  expect(admissionForEvent(event, member, now).message).toContain("14 anos completos");
+  expect(ownParticipationProfile({ ...student, birth_date: "2026-09-04" })).toMatchObject({ birthDate: "2026-09-04", reviewed: false });
+});

@@ -55,11 +55,11 @@ test("Meu cadastro identifies an existing member directly and handles unknown ph
   await configure(request, { bound: false });
   await page.goto("/volei/meu-cadastro");
   await page.getByLabel("Celular com DDD", { exact: true }).fill("(61) 99999-1234");
-  await page.getByRole("button", { name: "Acessar meu cadastro" }).click();
-  await expect(page.getByText("Não encontramos um cadastro", { exact: false })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Continuar com meu celular" }).click();
+  await expect(page.getByLabel("Seu nome completo")).toBeVisible({ timeout: 30_000 });
   await page.getByLabel("Celular com DDD", { exact: true }).fill("(61) 99999-9999");
-  await page.getByRole("button", { name: "Acessar meu cadastro" }).click();
-  await expect(page.getByRole("heading", { name: "Acesse com seu celular" })).toHaveCount(0, { timeout: 30_000 });
+  await page.getByRole("button", { name: "Continuar com meu celular" }).click();
+  await expect(page.getByRole("heading", { name: "Entre ou solicite seu cadastro" })).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByRole("heading", { name: "Foto de identificação" })).toBeVisible();
 });
 
@@ -67,9 +67,9 @@ test("direct access rejects a different device", async ({ page, request }) => {
   await configure(request, {});
   await page.goto("/volei/meu-cadastro");
   await page.getByLabel("Celular com DDD", { exact: true }).fill("(61) 99999-9999");
-  await page.getByRole("button", { name: "Acessar meu cadastro" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "outro aparelho" })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("heading", { name: "Acesse com seu celular" })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar com meu celular" }).click();
+  await expect(page.getByRole("main").getByRole("alert").filter({ hasText: "outro aparelho" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Entre ou solicite seu cadastro" })).toBeVisible();
 });
 
 test("calendar download contains public metadata, uses Brasília time, and route links to the venue", async ({ page, request }) => {

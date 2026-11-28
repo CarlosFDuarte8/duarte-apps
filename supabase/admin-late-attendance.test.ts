@@ -96,7 +96,7 @@ it("o administrador confirma e inclui convidados após o prazo e fechamento púb
   expect((await attendance(person.id)).status).toBe("confirmado");
   expect((await attendance(person.id)).confirmed_at).not.toBeNull();
   await as(admin, () => db.query("select volei_admin_add_guest($1,$2,'Convidado tardio')", [event,person.id]));
-  expect((await db.query("select status from volei_guests")).rows).toEqual([{ status: "confirmado" }]);
+  expect((await db.query("select status from volei_guests")).rows).toEqual([{ status: "espera" }]);
   const first = await attendance(person.id);
   await as(admin, () => respond(person.id));
   expect(await attendance(person.id)).toEqual(first);

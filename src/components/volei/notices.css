@@ -1,0 +1,36 @@
+.vn-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.vn-notice > :is(p, strong) { margin: 0; }
+.vn-notice [data-slot="badge"] { justify-self: start; }
+.vn-notice .vl-check { align-items: start; }
+.vn-list { display: grid; gap: var(--v-section-gap); margin-top: var(--v-section-gap); }
+.vn-item { display: flex; align-items: center; justify-content: space-between; gap: var(--v-section-gap); padding-block: var(--v-field-gap); border-bottom: 1px solid var(--vm-line); }
+.vn-item > div { min-width: 0; overflow-wrap: anywhere; }
+.vn-item p { color: var(--vm-muted); }
+.vn-fields { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--v-section-gap); }
+.vn-fields > label { min-width: 0; }
+.vn-rich { overflow-wrap: anywhere; line-height: var(--v-line-height,1.6); }
+.vn-rich > :first-child { margin-top: 0; }
+.vn-rich > :last-child { margin-bottom: 0; }
+.vn-rich :is(p,h3,h4,blockquote,ul,ol) { margin-block: .65em; }
+.volley-app[data-ui="quadra"] .volley-surface .vn-rich :is(h2,h3,h4) { font-weight: 700; font-size: 1.15em; line-height: 1.35; }
+.volley-app[data-ui="quadra"] .volley-surface .vn-rich h4 { font-size: 1.05em; }
+.vn-rich ul { list-style: disc; padding-inline-start: 1.5em; }
+.vn-rich ol { list-style: decimal; padding-inline-start: 1.5em; }
+.vn-rich li > p { margin-block: .2em; }
+.vn-rich blockquote { border-inline-start: 3px solid var(--vm-line); padding-inline-start: 1em; }
+.vn-rich a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+.vn-editor { min-width: 0; border: 1px solid var(--vm-line); border-radius: var(--v-control-radius); overflow: hidden; }
+.vn-toolbar { display: flex; flex-wrap: wrap; gap: var(--v-field-gap); padding: var(--v-field-gap); border-bottom: 1px solid var(--vm-line); }
+.vn-toolbar [aria-pressed="true"] { background: var(--vm-subtle); box-shadow: inset 0 0 0 2px currentColor; }
+.vn-editor-content { min-height: 220px; padding: var(--v-section-gap); outline: none; }
+.volley-app[data-ui="quadra"] .volley-content .vn-editor-content:focus-visible { outline: var(--v-focus-width) solid var(--v-focus-ring); outline-offset: calc(-1 * var(--v-focus-width)); }
+.vn-editor[aria-disabled="true"] { pointer-events: none; opacity: .65; }
+.vn-editor-footer { display: flex; flex-wrap: wrap; gap: var(--v-field-gap); align-items: center; justify-content: space-between; padding: var(--v-field-gap); border-top: 1px solid var(--vm-line); }
+.vn-link-form { padding: var(--v-section-gap); border-bottom: 1px solid var(--vm-line); }
+.vn-recipients { min-width: 0; }
+.vn-recipient-list { max-height: 320px; overflow-y: auto; display: grid; gap: var(--v-field-gap); }
+.vn-recipient-list small { display: block; color: var(--vm-muted); }
+.vn-print { margin-block: 8px; padding-block: 8px; border-block: 1px solid; break-inside: avoid; }
+.vn-print p { margin: 4px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media(max-width: 760px) { .vn-fields { grid-template-columns: 1fr; } .vn-item { align-items: start; flex-direction: column; } }
+@media print { .vn-print { font-size: 9px; } }

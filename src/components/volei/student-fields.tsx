@@ -5,6 +5,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { ClassTimeField } from "./class-time-field";
 import { WEEKDAY_LABELS } from "@/lib/volei/frequency";
 import { useId } from "react";
+import { RequiredMark } from "./required-mark";
 export function StudentFields({
   isStudent,
   days,
@@ -33,8 +34,8 @@ export function StudentFields({
     <fieldset disabled={disabled} className="vm-student-fields">
       <legend>Aluno da turma</legend>
       {requireAnswer ? <div className="volley-filter-field">
-        <label htmlFor={id}>Você é aluno?</label>
-        <NativeSelect id={id} required value={isStudent === null ? "" : isStudent ? "yes" : "no"} onChange={event => onStudentChange(event.target.value === "yes")}>
+        <label htmlFor={id}>Você é aluno?<RequiredMark /></label>
+        <NativeSelect id={id} aria-label="Você é aluno?" required value={isStudent === null ? "" : isStudent ? "yes" : "no"} onChange={event => onStudentChange(event.target.value === "yes")}>
           <option value="" disabled>Selecione uma opção</option>
           <option value="yes">Sim, sou aluno</option>
           <option value="no">Não sou aluno</option>
@@ -48,7 +49,7 @@ export function StudentFields({
       </label>}
       {isStudent && (
         <>
-          <p>Selecione os dias de aula:</p>
+          <p>Selecione os dias de aula<RequiredMark /> <small>(pelo menos um)</small></p>
           <div className="vm-weekdays">
             {WEEKDAY_LABELS.map((label, day) => (
               <label key={day}>
@@ -70,11 +71,11 @@ export function StudentFields({
           {onClassTimeChange && <ClassTimeField value={classTime ?? ""} onChange={onClassTimeChange} excludeEveningClass={excludeEveningClass} />}
         </>
       )}
-      <p className="vm-hint">
+      {(!selfRegistration || isStudent === true) && <p className="vm-hint">
         {selfRegistration
           ? "Informe sua turma. O responsável vai conferir esses dados; a declaração não aprova a turma automaticamente."
           : "Confira os dias e o horário da turma antes de aprovar. A preferência depende também da idade e do dia do jogo. O aluno ainda precisa confirmar presença."}
-      </p>
+      </p>}
     </fieldset>
   );
 }

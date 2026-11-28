@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { useRun } from "./use-run";
-export function MemberPreferences({ member }: { member: VoleiMember }) {
+export function MemberPreferences({ member,embedded = false }: { member: VoleiMember; embedded?: boolean }) {
   const [core, setCore] = useState(!!member.is_core);
   const [weekdays, setWeekdays] = useState(member.preferred_weekdays ?? []);
   const [dates, setDates] = useState(member.preferred_dates ?? []);
@@ -19,7 +19,7 @@ export function MemberPreferences({ member }: { member: VoleiMember }) {
   const id = useId();
   return (
     <form
-      className="vm-preferences"
+      className={embedded ? "volley-form" : "vm-preferences"}
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
@@ -36,7 +36,7 @@ export function MemberPreferences({ member }: { member: VoleiMember }) {
         );
       }}
     >
-      <h4>Grupo e preferências</h4>
+      {!embedded && <h4>Grupo e preferências</h4>}
       <label className="vm-core-control">
         <Checkbox
           checked={core}

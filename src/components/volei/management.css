@@ -336,6 +336,22 @@
 .volley-app .vm-preferences textarea {
   resize: vertical;
 }
+.volley-app .va-permissions {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.volley-app .va-permissions legend {
+  margin-bottom: var(--v-field-gap);
+  font-weight: 700;
+}
+.volley-app .va-permissions .vl-check {
+  align-items: start;
+}
+.volley-app .va-permissions .vm-hint {
+  display: block;
+}
 .vm-member-detail-body > .vl-box {
   margin: 0;
 }

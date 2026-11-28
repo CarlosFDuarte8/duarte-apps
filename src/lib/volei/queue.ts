@@ -1,6 +1,7 @@
 import type { AttendanceStatus } from "./domain";
+import { guestStandbyNotice } from "./guest-policy";
 
-export const queueRules = "A fila segue as regras do grupo e a ordem de inscrição dentro de cada faixa de prioridade. A turma declarada precisa ser validada pelo responsável. Convidados aguardam depois dos membros e dependem da liberação. A posição pode mudar; vagas já confirmadas são preservadas.";
+export const queueRules = `A fila segue as regras do grupo e a ordem de inscrição dentro de cada faixa de prioridade. A turma declarada precisa ser validada pelo responsável. ${guestStandbyNotice} A posição pode mudar; vagas de membros já confirmadas são preservadas.`;
 
 export function memberQueuePosition(rows: readonly { member_id: string; status: AttendanceStatus }[], memberId: string) {
   const index = rows.filter(row => row.status === "espera").findIndex(row => row.member_id === memberId);

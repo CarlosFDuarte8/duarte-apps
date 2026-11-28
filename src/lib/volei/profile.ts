@@ -39,12 +39,34 @@ export function ageOn(birthDate: string | null | undefined, on = today()) {
     Number(on.slice(5) < birthDate.slice(5));
   return age >= 0 ? age : null;
 }
+export const minimumParticipantAge = 14;
+export const minimumAgeMessage =
+  "Para participar, é necessário ter 14 anos completos na data do cadastro. Confira sua data de nascimento, especialmente o ano.";
+
+export function hasMinimumParticipantAge(birthDate: string | null | undefined, on = today()) {
+  return (ageOn(birthDate, on) ?? -1) >= minimumParticipantAge;
+}
+
+/** Latest eligible birth date, using today's Brasília calendar date, not the game date. */
+export function latestParticipantBirthDate(on = today()) {
+  const [year, month, day] = on.split("-").map(Number);
+  const birthYear = year - minimumParticipantAge;
+  const lastDay = new Date(Date.UTC(birthYear, month, 0)).getUTCDate();
+  return `${birthYear}-${String(month).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+}
+
+function meetsMinimumAge(value: string) {
+  // Invalid dates keep their own validation message.
+  const age = ageOn(value);
+  return age === null || age >= minimumParticipantAge;
+}
 export const birthDateSchema = z
   .string()
   .refine(
     (value) => value === "" || (value >= "1900-01-01" && ageOn(value) !== null),
     "Informe uma data de nascimento válida, sem data futura.",
   )
+  .refine(meetsMinimumAge, minimumAgeMessage)
   .transform((value) => value || null);
 export const requiredBirthDateSchema = z
   .string({ error: "Informe sua data de nascimento." })
@@ -52,7 +74,8 @@ export const requiredBirthDateSchema = z
   .refine(
     (value) => value >= "1900-01-01" && ageOn(value) !== null,
     "Informe uma data de nascimento válida, sem data futura.",
-  );
+  )
+  .refine(meetsMinimumAge, minimumAgeMessage);
 export const duplicateMemberMessage =
   "Já existe um cadastro com este telefone, navegador ou nome e data de nascimento. Confira os dados com o responsável.";
 export function ageLabel(birthDate: string | null | undefined) {

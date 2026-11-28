@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEvent, listMembers, listGuestProfiles } from "./repository";
+import { managementEvent, managementMembers } from "./management-data";
 import {
   emptyCourt,
   courtStateSchema,
@@ -8,8 +9,35 @@ import {
   applyCourtAction,
   type CourtRosterPerson,
   type CourtAction,
+  type CourtMutationResult,
+  type CourtArrivalBatchResult,
 } from "./court";
-export async function courtData(client: SupabaseClient, eventId: string) {
+async function readCourtRows(
+  client: SupabaseClient,
+  eventId: string,
+  limited: boolean,
+) {
+  if (limited) {
+    const [found, members] = await Promise.all([
+      managementEvent(client, eventId),
+      managementMembers(client),
+    ]);
+    return {
+      found,
+      members,
+      guests: (found?.guests ?? []).map((guest) => ({
+        ...guest,
+        event_id: eventId,
+        blocked: guest.blocked ?? false,
+        skill_level: guest.skill_level ?? null,
+        photo_url: null,
+        emergency_name: "",
+        emergency_phone: "",
+        emergency_relationship: "",
+      })),
+      session: { data: found?.court ?? null, error: null },
+    };
+  }
   const [found, members, guests, session] = await Promise.all([
     getEvent(client, eventId),
     listMembers(client),
@@ -20,21 +48,34 @@ export async function courtData(client: SupabaseClient, eventId: string) {
       .eq("event_id", eventId)
       .maybeSingle(),
   ]);
+  return { found, members, guests, session };
+}
+export async function courtData(
+  client: SupabaseClient,
+  eventId: string,
+  limited = false,
+) {
+  const { found, members, guests, session } = await readCourtRows(
+    client,
+    eventId,
+    limited,
+  );
   if (!found) return null;
   if (session.error) throw Error(session.error.message);
   const byId = new Map(members.map((m) => [m.id, m]));
   const roster: CourtRosterPerson[] = [];
+  const waitingRoster: CourtRosterPerson[] = [];
   for (const attendance of found.attendance) {
     const member = byId.get(attendance.member_id);
     if (
       !member ||
-      attendance.status !== "confirmado" ||
+      !["confirmado", "espera", "reservado"].includes(attendance.status) ||
       !member.is_active ||
       member.blocked ||
       member.membership_status !== "approved"
     )
       continue;
-    roster.push({
+    (attendance.status === "confirmado" ? roster : waitingRoster).push({
       key: `m:${member.id}`,
       id: member.id,
       guest: false,
@@ -51,7 +92,7 @@ export async function courtData(client: SupabaseClient, eventId: string) {
   for (const guest of guests.filter((g) => g.event_id === eventId)) {
     const member = byId.get(guest.member_id);
     if (
-      guest.status !== "confirmado" ||
+      !["confirmado", "espera"].includes(guest.status) ||
       guest.blocked ||
       !member ||
       !member.is_active ||
@@ -60,7 +101,7 @@ export async function courtData(client: SupabaseClient, eventId: string) {
     )
       continue;
     const attendance = found.guests.find((g) => g.id === guest.id);
-    roster.push({
+    (guest.status === "confirmado" ? roster : waitingRoster).push({
       key: `g:${guest.id}`,
       id: guest.id,
       guest: true,
@@ -103,6 +144,7 @@ export async function courtData(client: SupabaseClient, eventId: string) {
   return {
     event: found.event,
     roster,
+    waitingRoster,
     state,
     version: session.data?.version ?? 0,
   };
@@ -112,11 +154,25 @@ export async function mutateCourt(
   eventId: string,
   action: CourtAction,
   expectedVersion?: number,
-) {
-  const data = await courtData(client, eventId);
+  limited = false,
+): Promise<CourtMutationResult> {
+  const data = await courtData(client, eventId, limited);
   if (!data) return { error: "Jogo não encontrado." };
   if (expectedVersion !== undefined && data.version !== expectedVersion)
     return { error: "A quadra foi atualizada. Recarregue e tente novamente." };
+  return saveCourtAction(client, eventId, data, action);
+}
+
+async function saveCourtAction(
+  client: SupabaseClient,
+  eventId: string,
+  data: {
+    state: import("./court").CourtState;
+    roster: CourtRosterPerson[];
+    version: number;
+  },
+  action: CourtAction,
+): Promise<CourtMutationResult> {
   let next;
   try {
     next = applyCourtAction(data.state, data.roster, action);
@@ -128,17 +184,94 @@ export async function mutateCourt(
           : "Não foi possível atualizar os times.",
     };
   }
-  const { error } = await client.rpc("volei_save_court", {
+  const { data: version, error } = await client.rpc("volei_save_court", {
     p_event: eventId,
     p_version: data.version,
     p_state: next,
     p_undo_key: action.type === "undo" ? action.key : null,
   });
   return {
+    ...(!error && {
+      state: next,
+      version: typeof version === "number" ? version : data.version + 1,
+    }),
     error: error
       ? error.code === "P0001"
         ? error.message
         : "Não foi possível atualizar a quadra."
+      : "",
+  };
+}
+
+/** Each arrival uses the existing versioned write and database attendance guards.
+ * A failed write never advances the state/version used for the next participant. */
+export async function mutateCourtArrivals(
+  client: SupabaseClient,
+  eventId: string,
+  keys: string[],
+  expectedVersion: number,
+  limited = false,
+): Promise<CourtArrivalBatchResult> {
+  const data = await courtData(client, eventId, limited);
+  const completed: string[] = [];
+  const failed: CourtArrivalBatchResult["failed"] = [];
+  if (!data || data.version !== expectedVersion) {
+    const error = data
+      ? "A quadra foi atualizada. Recarregue e tente novamente."
+      : "Jogo não encontrado.";
+    return {
+      error,
+      completed,
+      failed: keys.map((key) => ({
+        key,
+        name:
+          data?.roster.find((person) => person.key === key)?.name ??
+          "Participante",
+        error,
+      })),
+    };
+  }
+  let current = {
+    state: data.state,
+    roster: data.roster,
+    version: data.version,
+  };
+  for (const key of [...new Set(keys)]) {
+    const person = data.roster.find((person) => person.key === key);
+    if (!person) {
+      failed.push({
+        key,
+        name: "Participante",
+        error: "A vaga precisa estar confirmada antes de registrar a chegada.",
+      });
+      continue;
+    }
+    if (
+      current.state.arrivals.some(
+        (arrival) => arrival.key === key && !arrival.departedAt,
+      )
+    ) {
+      completed.push(key);
+      continue;
+    }
+    const result = await saveCourtAction(client, eventId, current, {
+      type: "arrive",
+      key,
+    });
+    if (result.error)
+      failed.push({ key, name: person.name, error: result.error });
+    else if (result.state && result.version !== undefined) {
+      current = { ...current, state: result.state, version: result.version };
+      completed.push(key);
+    }
+  }
+  return {
+    state: current.state,
+    version: current.version,
+    completed,
+    failed,
+    error: failed.length
+      ? `Não foi possível registrar: ${failed.map((person) => `${person.name} — ${person.error}`).join("; ")}`
       : "",
   };
 }

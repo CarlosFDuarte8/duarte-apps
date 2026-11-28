@@ -75,6 +75,11 @@ export type CourtAction =
   | { type: "clock"; command: "start" | "pause" | "reset" }
   | { type: "winner"; team: number }
   | { type: "swap"; first: string; second: string };
+export type CourtMutationResult = { error: string; state?: CourtState; version?: number };
+export type CourtArrivalBatchResult = CourtMutationResult & {
+  completed: string[];
+  failed: { key: string; name: string; error: string }[];
+};
 export function emptyCourt(count = 3): CourtState {
   return {
     teams: Array.from({ length: count }, () => []),

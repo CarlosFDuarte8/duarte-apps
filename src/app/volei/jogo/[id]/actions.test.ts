@@ -8,6 +8,7 @@ vi.mock("@/lib/volei/player-session", () => ({
   bindDevice: mocks.setCookie, deviceSecret: mocks.secret, hashDevice: () => "hashed-secret", currentPlayer: vi.fn(),
 }));
 vi.mock("@/lib/volei/photos", () => ({ deleteStoredPhotos: vi.fn() }));
+vi.mock("@/lib/volei/profile-photo", () => ({ prepareProfilePhoto: vi.fn() }));
 vi.mock("@/lib/volei/students", () => import("../../../../lib/volei/students"));
 vi.mock("@/lib/volei/phone", () => import("../../../../lib/volei/phone"));
 vi.mock("@/lib/volei/profile", () => import("../../../../lib/volei/profile"));
@@ -21,7 +22,7 @@ beforeEach(() => {
   mocks.rpc.mockResolvedValue({ data: "member", error: null });
 });
 it("valida nascimento no servidor antes de cadastrar", async () => {
-  for (const birthDate of [undefined, null, "", "2099-01-01", "2008-02-30"]) {
+  for (const birthDate of [undefined, null, "", "2099-01-01", "2008-02-30", "2026-09-04"]) {
     expect((await registerForGame({ ...registration, birthDate })).error).toBeTruthy();
   }
   expect(mocks.rpc).not.toHaveBeenCalled();

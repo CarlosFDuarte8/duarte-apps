@@ -43,6 +43,44 @@ let noGame = false;
 let failEvents = false;
 let participationScenario = false;
 let joinAllowed = false;
+const registrationPhotos = new Map();
+let accessScenario = null;
+let accessProfiles = [];
+let staffAccess = [];
+let noticesScenario = null;
+let notices = [];
+let noticeRead = false;
+let guardianReview = { guardian_presented: false,declaration_received: false };
+let memberListScenario = false;
+let courtScenario = null;
+let courtRows = [];
+let courtGuests = [];
+let courtSession = { version: 0, state: null };
+let courtWrites = [];
+let courtFailureKey = null;
+let memberListFailNext = false;
+let memberLevelWrites = [];
+let guestMembersScenario = false;
+let guestLinks = [];
+let promotedMembers = [];
+let guestMemberWrites = [];
+let failGuestMember = false;
+const originalGuest = structuredClone(guest);
+let memberEditorScenario = false;
+let editorDeleted = false;
+let editorFailNext = false;
+let editorWrites = [];
+let editorPointLog = [];
+let editorGuardian = { guardian_presented: false,declaration_received: false };
+const memberListRows = [
+  { ...originalMember,name: "Ana Turma Validada",student_weekdays: [2],student_class_time: "18:00",preferred_weekdays: [3] },
+  { ...originalMember,id: "66666666-6666-4666-8666-666666666666",name: "Bruno Turma Quarta",phone: "+5561999992222",student_weekdays: [3],student_class_time: "17:00",preferred_weekdays: [2] },
+  { ...originalMember,id: "77777777-7777-4777-8777-777777777777",name: "Carla Turma Pendente",phone: "+5561999993333",requested_student_weekdays: [2],requested_student_class_time: "18:00" },
+  { ...originalMember,id: "88888888-8888-4888-8888-888888888888",name: "Daniel Sem Turma",phone: "+5561999994444",preferred_weekdays: [2] },
+];
+const originalMemberListRows = structuredClone(memberListRows);
+const staffUser = { id: "77777777-7777-4777-8777-777777777777",email: "helper@example.test",aud: "authenticated",role: "authenticated",created_at: `${date}T00:00:00Z`,app_metadata: {},user_metadata: {} };
+const accessCandidate = { id: "66666666-6666-4666-8666-666666666666",name: "Novo membro pendente",membership_status: "pending",is_active: false,blocked: false,points: 0,token: "" };
 function readBody(request, done) {
   let body = "";
   request.on("data", chunk => { body += chunk; });
@@ -57,6 +95,272 @@ const complaint = {
 };
 createServer((request, response) => {
   const url = new URL(request.url, "http://127.0.0.1:3101");
+  function json(data, status=200) {
+    response.writeHead(status,{ "Content-Type": "application/json","Content-Range": Array.isArray(data) ? `0-${Math.max(0,data.length-1)}/${data.length}` : "*/*" });
+    response.end(JSON.stringify(data));
+  }
+  if (url.pathname === "/__test__/court") {
+    if (request.method === "GET") { json({ session: courtSession, writes: courtWrites, members: courtRows, guests: courtGuests }); return; }
+    readBody(request, input => {
+      if(input.failKey) { courtFailureKey=input.failKey; json({}); return; }
+      courtScenario=input.reset ? null : input; courtWrites=[]; courtFailureKey=null; courtSession={ version: 0,state: null };
+      Object.assign(event,structuredClone(originalEvent));
+      if(courtScenario) {
+        courtRows=Array.from({ length: 20 },(_,index)=>({ ...structuredClone(originalMember),id: `cccccccc-cccc-4ccc-8ccc-${String(index).padStart(12,"0")}`,name: index===0 ? "Ana de Albuquerque Nome Extenso para Conferir a Quadra" : `Pessoa ${String(index+1).padStart(2,"0")}`,skill_level: index%5+1 }));
+        courtGuests=[{ ...structuredClone(originalGuest),member_id: courtRows[0].id,status: "confirmado" },{ ...structuredClone(originalGuest),id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",member_id: courtRows[1].id,name: "Convidado aguardando",status: "espera" }];
+        event.volei_attendance=courtRows.map((person,index)=>({ member_id: person.id,status: index<17 ? "confirmado" : "espera",checked_in_at: null,registered_at: `${date}T10:00:00Z`,volei_members: person }));
+        event.volei_guests=courtGuests;
+        if(input.closed) event.presence_closed_at=`${date}T23:00:00Z`;
+      }
+      json({});
+    }); return;
+  }
+  if(courtScenario) {
+    if(url.pathname === "/rest/v1/rpc/volei_access_context" && courtScenario.helper) { json({ owner: false,permissions: ["court.manage"],profileName: "Quadra",name: "Auxiliar" });return; }
+    if(url.pathname === "/rest/v1/rpc/is_volei_admin" && courtScenario.helper) { json(false);return; }
+    if(url.pathname === "/rest/v1/rpc/volei_management_members") { json(courtRows.map(({ id,name,is_active,blocked,membership_status,skill_level })=>({ id,name,is_active,blocked,membership_status,skill_level })));return; }
+    if(url.pathname === "/rest/v1/rpc/volei_management_event") { json({ event,attendance: event.volei_attendance,guests: courtGuests,court: courtSession.state ? courtSession : null });return; }
+    if(url.pathname === "/rest/v1/volei_members") {
+      if(request.method === "PATCH") { readBody(request,input=>{ const row=courtRows.find(row=>`eq.${row.id}`===url.searchParams.get("id")); if(row)Object.assign(row,input);json(null); });return; }
+      json(url.searchParams.get("membership_status")==="eq.pending" ? [] : courtRows);return;
+    }
+    if(url.pathname === "/rest/v1/volei_guests") {
+      if(request.method === "PATCH") { readBody(request,input=>{ const row=courtGuests.find(row=>`eq.${row.id}`===url.searchParams.get("id")); if(row)Object.assign(row,input);json(null); });return; }
+      json(courtGuests);return;
+    }
+    if(url.pathname === "/rest/v1/volei_events") {
+      if(request.method === "PATCH") { readBody(request,input=>{ Object.assign(event,input);json([event]); });return; }
+      json([event]);return;
+    }
+    if(url.pathname === "/rest/v1/volei_court_sessions") { json(courtSession.state ? [courtSession] : []);return; }
+    if(url.pathname === "/rest/v1/rpc/volei_save_court") {
+      readBody(request,input=>{
+        if(input.p_version!==courtSession.version) { json({ code: "P0001",message: "A quadra foi atualizada em outro acesso." },400);return; }
+        const newcomers=input.p_state.arrivals.filter(person=>!person.departedAt && !courtSession.state?.arrivals.some(old=>old.key===person.key && !old.departedAt));
+        if(newcomers.some(person=>person.key===courtFailureKey)) { courtFailureKey=null;json({ code: "P0001",message: "Pendência simulada: confira a liberação com a organização." },400);return; }
+        if(event.presence_closed_at) { json({ code: "P0001",message: "A chamada já foi concluída." },400);return; }
+        courtSession={ version: courtSession.version+1,state: input.p_state };courtWrites.push(structuredClone(input));
+        for(const arrival of input.p_state.arrivals) {
+          const found=arrival.key.startsWith("m:") ? event.volei_attendance.find(row=>row.member_id===arrival.key.slice(2)) : courtGuests.find(row=>row.id===arrival.key.slice(2));
+          if(found)found.checked_in_at ??=arrival.arrivedAt;
+        }
+        json(courtSession.version);
+      });return;
+    }
+  }
+  if (url.pathname === "/__test__/guest-members") {
+    if (request.method === "GET") { json({ links: guestLinks,members: [member,...promotedMembers],writes: guestMemberWrites,guest }); return; }
+    readBody(request,input => {
+      if (input.failNext) { failGuestMember=true; json({}); return; }
+      guestMembersScenario=!input.reset; guestLinks=[]; promotedMembers=[]; guestMemberWrites=[]; failGuestMember=false;
+      Object.assign(member,structuredClone(originalMember)); Object.assign(guest,structuredClone(originalGuest));
+      if (input.invite) guest.status="nao_vai";
+      if (input.incomplete) { guest.birth_date=null; guest.phone=null; }
+      json({});
+    }); return;
+  }
+  if (url.pathname === "/rest/v1/volei_guest_member_links") { json(guestLinks); return; }
+  if (guestMembersScenario) {
+    if (url.pathname === "/rest/v1/volei_members" && request.method === "GET") {
+      const rows=[member,...promotedMembers]; const personId=url.searchParams.get("id");
+      json(personId ? rows.filter(row=>`eq.${row.id}`===personId) : rows); return;
+    }
+    if (url.pathname === "/rest/v1/volei_guests") { json([guest]); return; }
+    if (url.pathname === "/rest/v1/rpc/volei_guest_member_names") {
+      readBody(request,input => json(input.p_name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()==="joao de sa" ? [{ name: "João de Sá" }] : [])); return;
+    }
+    if (url.pathname === "/rest/v1/rpc/volei_add_phone_guest") {
+      readBody(request,input=>{ guestMemberWrites.push(input); json({ code: "P0001",message: "Já existe um cadastro de membro: João de Sá. Essa pessoa deve confirmar presença pelo próprio acesso." },400); }); return;
+    }
+    if (url.pathname === "/rest/v1/rpc/volei_link_guest_member") {
+      readBody(request,input=>{
+        guestMemberWrites.push(input);
+        if(failGuestMember){ failGuestMember=false; json({ code: "P0001",message: "Falha simulada. Confira o cadastro e tente novamente." },400); return; }
+        let target=[member,...promotedMembers].find(row=>row.id===input.p_member);
+        if (!target) { target={ ...structuredClone(originalMember),id: "99999999-9999-4999-8999-999999999999",name: input.p_name,phone: input.p_phone,birth_date: input.p_birth_date,device_secret_hash: null }; promotedMembers.push(target); }
+        guestLinks=[{ guest_id: guest.id,member_id: target.id,guest_name: guest.name,guest_phone: guest.phone,volei_members: { name: target.name } }];
+        json({ memberId: target.id,photoPath: null });
+      }); return;
+    }
+  }
+  if (url.pathname === "/__test__/member-editor") {
+    if (request.method === "GET") { json({ member,writes: editorWrites,log: editorPointLog,guardian: editorGuardian }); return; }
+    readBody(request,input => {
+      if (input.failNext) { editorFailNext = true; json({}); return; }
+      memberEditorScenario = !input.reset; editorDeleted = false; editorFailNext = false; editorWrites = [];
+      Object.assign(member,structuredClone(originalMember));
+      if (!input.reset) Object.assign(member,{ name: "Ana Teste",birth_date: input.minor ? "2010-01-01" : "1995-01-01",membership_status: input.pending ? "pending" : "approved",is_active: !input.pending,points: 2,requested_student_weekdays: [2],requested_student_class_time: "18:00:00" });
+      editorPointLog = [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",delta: 2,reason: "Ajuste inicial",created_at: `${date}T10:00:00Z` }];
+      editorGuardian = { guardian_presented: false,declaration_received: false }; json({});
+    }); return;
+  }
+  if (memberEditorScenario) {
+    const rpc = url.pathname.replace("/rest/v1/rpc/","");
+    if (url.pathname === "/rest/v1/volei_members" && request.method === "GET") { json(editorDeleted ? [] : [member]); return; }
+    if (url.pathname === "/rest/v1/volei_guardian_reviews") { json([{ member_id: member.id,...editorGuardian }]); return; }
+    if (url.pathname === "/rest/v1/volei_point_log") { json(editorPointLog); return; }
+    const mutation = url.pathname === "/rest/v1/volei_members" && ["PATCH","DELETE"].includes(request.method) || ["volei_adjust_points","volei_save_student_class","volei_save_guardian_review"].includes(rpc);
+    if (mutation) {
+      readBody(request,input => {
+        editorWrites.push({ method: request.method,path: url.pathname,input });
+        if (editorFailNext) { editorFailNext=false; json({ code: "P0001",message: "Falha simulada. Tente novamente." },400); return; }
+        if (rpc === "volei_adjust_points") {
+          member.points+=input.p_delta;
+          editorPointLog.unshift({ id: `${String(editorPointLog.length+1).padStart(8,"0")}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`,delta: input.p_delta,reason: input.p_reason,created_at: new Date().toISOString() });
+        } else if (rpc === "volei_save_student_class") Object.assign(member,{ student_weekdays: input.p_days,student_class_time: input.p_class_time,requested_student_weekdays: null,requested_student_class_time: null });
+        else if (rpc === "volei_save_guardian_review") editorGuardian={ guardian_presented: input.p_guardian,declaration_received: input.p_declaration };
+        else if (request.method === "DELETE") editorDeleted=true;
+        else Object.assign(member,input);
+        json(request.method === "PATCH" ? [member] : null);
+      }); return;
+    }
+  }
+  if (url.pathname === "/__test__/member-list") {
+    if(request.method === "GET") { json({ members: memberListRows,writes: memberLevelWrites }); return; }
+    readBody(request,input => {
+      if(input.failNext) { memberListFailNext=true; json({}); return; }
+      memberListScenario = !input.reset; memberListFailNext=false; memberLevelWrites=[];
+      memberListRows.splice(0,memberListRows.length,...structuredClone(originalMemberListRows));
+      if(input.layout) {
+        memberListRows.push(...Array.from({ length: 41 },(_,index)=>({ ...structuredClone(originalMember),
+          id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12,"0")}`,
+          name: `Membro de Teste ${String(index+1).padStart(2,"0")}`,
+          birth_date: index%3===0 ? null : "2000-02-01",skill_level: index%5+1,is_core: index%4===0,
+        })));
+        memberListRows[0].name="Ana Maria de Albuquerque e Silva Nome Extenso para Conferir o Layout";
+        memberListRows[0].birth_date="2010-02-01";
+        memberListRows[1].birth_date=null;
+        memberListRows[2].birth_date="2099-01-01";
+        memberListRows[3].birth_date="2026-02-30";
+        memberListRows[3].membership_status="pending";
+      }
+      if(input.pendingSkills) { memberListRows.forEach(row=>{ row.skill_level=null; }); memberListRows[3].is_active=false; }
+      json({});
+    }); return;
+  }
+  if (memberListScenario && url.pathname === "/rest/v1/volei_members") {
+    if(request.method === "POST") { readBody(request,input=>{
+      const created={ ...structuredClone(originalMember),...input,id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+      memberListRows.push(created); memberLevelWrites.push({ operation: "create",...input }); json([created]);
+    }); return; }
+    if(request.method === "PATCH") { readBody(request,input=>{
+      if(memberListFailNext) { memberListFailNext=false; json({ code: "P0001",message: "Falha simulada" },400); return; }
+      const row=memberListRows.find(row=>`eq.${row.id}`===url.searchParams.get("id"));
+      if(row) { Object.assign(row,input); memberLevelWrites.push({ memberId: row.id,...input }); } json(null);
+    }); return; }
+    json(memberListRows); return;
+  }
+  if (url.pathname === "/__test__/notices" && request.method === "POST") {
+    readBody(request,input => {
+      noticesScenario = input.reset ? null : input;
+      Object.assign(member,structuredClone(originalMember)); Object.assign(event,structuredClone(originalEvent));
+      notices = input.reset ? [] : [{ id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",title: "Orientação aos menores",body: "Procure a organização ao chegar para conversar sobre o responsável e a declaração.",audience: input.audience ?? "minors",mode: input.mode ?? "inform",status: "published",starts_on: date,ends_on: null,document_url: null,print_at_game: true,revision: 1 }];
+      noticeRead = false; guardianReview = { guardian_presented: false,declaration_received: false };
+      deviceBinding = createHash("sha256").update("a".repeat(64)).digest("hex");
+      if (!input.reset) {
+        member.birth_date = input.adult ? "1995-01-01" : "2010-01-01";
+        event.volei_attendance[0].status = input.status ?? "nao_vai";
+        event.volei_attendance[0].volei_members.birth_date = member.birth_date;
+      }
+      json({});
+    }); return;
+  }
+  if (noticesScenario) {
+    const rpc = url.pathname.replace("/rest/v1/rpc/","");
+    const published = notices.filter(notice => notice.status === "published");
+    if (rpc === "volei_public_notices") { json(published.filter(notice => ["all","minors"].includes(notice.audience))); return; }
+    if (url.pathname === "/rest/v1/volei_notices") { json(notices); return; }
+    if (url.pathname === "/rest/v1/volei_notice_recipients") { json(notices.flatMap(notice => [...(notice.member_ids ?? []).map(member_id => ({ notice_id: notice.id,member_id,guest_id: null })),...(notice.guest_ids ?? []).map(guest_id => ({ notice_id: notice.id,member_id: null,guest_id }))])); return; }
+    if (rpc === "volei_notice_recipient_options") { json([{ id: member.id,name: member.name,kind: "member",detail: "Cadastro ativo" },{ id: guest.id,name: guest.name,kind: "guest",detail: date }]); return; }
+    if (rpc === "volei_guest_notice_context") {
+      readBody(request,input => json(input.p_token === guest.profile_token ? { name: guest.name,notices: published.filter(notice => ["all","guests"].includes(notice.audience) || notice.guest_ids?.includes(guest.id)),issue: null } : null)); return;
+    }
+    if (url.pathname === "/rest/v1/volei_guardian_reviews") { json([{ member_id: member.id,...guardianReview }]); return; }
+    if (rpc === "volei_notice_context") {
+      const matching = published.filter(notice => ["all","members"].includes(notice.audience) || notice.audience === "minors" && !noticesScenario.adult || notice.audience === "selected" && notice.member_ids?.includes(member.id));
+      const needsClearance = matching.some(notice => notice.mode === "clearance") && !(guardianReview.guardian_presented && guardianReview.declaration_received);
+      json({ notices: matching.map(notice => ({ ...notice,acknowledged: noticeRead })),issue: needsClearance ? "Procure a organização: responsável e declaração ainda precisam ser conferidos." : !noticeRead && matching.some(notice => notice.mode !== "inform") ? "Leia os avisos e confirme sua ciência antes de se inscrever neste encontro." : null }); return;
+    }
+    if (rpc === "volei_acknowledge_notice") { noticeRead = true; json(null); return; }
+    if (rpc === "volei_save_guardian_review") { readBody(request,input => { guardianReview = { guardian_presented: input.p_guardian,declaration_received: input.p_declaration }; json(null); }); return; }
+    if (rpc === "volei_save_notice") {
+      readBody(request,input => {
+        const notice = { ...input.p_notice,id: input.p_notice.id ?? "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",revision: input.p_notice.id ? input.p_notice.revision+1 : 1 };
+        notices = [...notices.filter(row => row.id !== notice.id),notice]; noticeRead = false; json(notice.id);
+      }); return;
+    }
+  }
+  if (url.pathname === "/__test__/access" && request.method === "POST") {
+    readBody(request,input => {
+      accessScenario = input.reset ? null : input;
+      accessProfiles = [{ id: "88888888-8888-4888-8888-888888888888",name: "Portaria",permissions: ["gate.print"],active: true }];
+      staffAccess = [];
+      Object.assign(accessCandidate,{ membership_status: "pending",is_active: false });
+      json({});
+    }); return;
+  }
+  if (accessScenario) {
+    const rpc = url.pathname.replace("/rest/v1/rpc/","");
+    const safeMember = { id: member.id,name: "Auxiliar de teste",points: 0,is_active: true,blocked: false,membership_status: "approved",token: "",skill_level: 3 };
+    if (url.pathname === "/auth/v1/user") { json(staffUser); return; }
+    if (url.pathname === "/auth/v1/verify") {
+      const now = Math.floor(Date.now()/1000);
+      const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+      const access = `${encode({ alg: "HS256",typ: "JWT" })}.${encode({ sub: staffUser.id,role: "authenticated",exp: now+86400,iat: now })}.fixture`;
+      json({ access_token: access,refresh_token: "fixture",expires_in: 86400,token_type: "bearer",user: staffUser }); return;
+    }
+    if (url.pathname === "/auth/v1/admin/generate_link") { json({ ...staffUser,user: staffUser,hashed_token: "c".repeat(64),verification_type: "invite",action_link: "http://fixture.invalid" }); return; }
+    if (url.pathname === "/rest/v1/users") { json(accessScenario.owner ? [{ id: staffUser.id,role: "admin" }] : []); return; }
+    if (rpc === "is_volei_admin") { json(!!accessScenario.owner); return; }
+    if (rpc === "volei_access_context") { json(accessScenario.owner ? { owner: true,permissions: [] } : { owner: false,name: safeMember.name,profileName: "Perfil de teste",permissions: accessScenario.permissions ?? [] }); return; }
+    if (url.pathname === "/rest/v1/volei_access_profiles") { json(accessProfiles); return; }
+    if (rpc === "volei_list_staff_access") { json(staffAccess); return; }
+    if (rpc === "volei_save_access_profile") {
+      readBody(request,input => {
+        const updated = { id: input.p_id ?? "99999999-9999-4999-8999-999999999999",name: input.p_name,permissions: input.p_permissions,active: input.p_active };
+        accessProfiles = [...accessProfiles.filter(profile => profile.id !== updated.id),updated]; json(updated.id);
+      }); return;
+    }
+    if (rpc === "volei_check_staff_assignment") { json(null); return; }
+    if (rpc === "volei_save_staff_access") {
+      readBody(request,input => {
+        const profile = accessProfiles.find(profile => profile.id === input.p_profile);
+        staffAccess = [{ member_id: input.p_member,user_id: staffUser.id,profile_id: input.p_profile,name: member.name,profileName: profile.name,email: input.p_email,active: true }]; json(staffUser.id);
+      }); return;
+    }
+    if (rpc === "volei_revoke_staff_access") { staffAccess.forEach(access => { access.active = false; }); json(null); return; }
+    if (rpc === "volei_management_members") { json([safeMember,accessCandidate]); return; }
+    if (rpc === "volei_manage_member_status") {
+      readBody(request,input => {
+        if (input.p_action === "approve") Object.assign(accessCandidate,{ membership_status: "approved",is_active: true });
+        if (input.p_action === "deactivate") accessCandidate.is_active = false;
+        json(null);
+      }); return;
+    }
+    if (rpc === "volei_management_events") { json([{ event,confirmed: 2,waiting: 1,guestsWaiting: 0,reserved: 0 }]); return; }
+    if (rpc === "volei_management_event") { json({ event,attendance: [{ member_id: member.id,status: "confirmado",registered_at: `${date}T10:00:00Z`,checked_in_at: null }],guests: [],court: null }); return; }
+  }
+  if (url.pathname.startsWith("/storage/v1/object/volei-profiles/") && request.method === "POST") {
+    const path = url.pathname.slice("/storage/v1/object/volei-profiles/".length);
+    const chunks = [];
+    request.on("data", chunk => chunks.push(chunk));
+    request.on("end", () => {
+      registrationPhotos.set(path, Buffer.concat(chunks));
+      response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ Key: `volei-profiles/${path}` }));
+    });
+    return;
+  }
+  if (url.pathname === "/storage/v1/object/sign/volei-profiles" && request.method === "POST") {
+    readBody(request, input => {
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify(input.paths.map(path => ({ path, signedURL: `/object/sign/volei-profiles/${path}?token=fixture`, error: null }))));
+    });
+    return;
+  }
+  if (url.pathname.startsWith("/storage/v1/object/sign/volei-profiles/")) {
+    const photo = registrationPhotos.get(url.pathname.slice("/storage/v1/object/sign/volei-profiles/".length));
+    response.writeHead(photo ? 200 : 404, { "Content-Type": "image/webp" }); response.end(photo); return;
+  }
   if (url.pathname === "/__test__/participation" && request.method === "POST") {
     readBody(request, input => {
       Object.assign(member, structuredClone(originalMember));
@@ -114,6 +418,7 @@ createServer((request, response) => {
       event.directions_url = input.directionsURL ?? null;
       if (input.membershipStatus) member.membership_status = input.membershipStatus;
       if (input.status === "espera") { event.volei_guests = [structuredClone(guest)]; }
+        if (input.guestScenario) { event.volei_guests = [structuredClone(guest)]; }
       if (input.listScenario) {
         event.volei_attendance[0].checked_in_at = `${date}T18:00:00Z`;
         event.volei_guests = [{ ...structuredClone(guest), status: "confirmado", checked_in_at: null }];
@@ -121,6 +426,13 @@ createServer((request, response) => {
       if (input.finalized) { event.presence_closed_at = `${date}T23:00:00Z`; event.closed = true; }
       response.writeHead(200, { "Content-Type": "application/json" });
       response.end("{}");
+    });
+    return;
+  }
+  if (usabilityScenario && url.pathname === "/rest/v1/rpc/volei_admin_release_guest") {
+    readBody(request, () => {
+      response.writeHead(400, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ code: "P0001", message: "O convidado só pode jogar após a saída de um membro registrada na quadra." }));
     });
     return;
   }
@@ -149,6 +461,8 @@ createServer((request, response) => {
       Object.assign(member, originalMember);
       birthScenario = !input.reset;
       participationScenario = false;
+      usabilityScenario = false;
+      noGame = !!input.noGame;
       if (birthScenario) {
         member.birth_date = input.birthDate ?? null;
         member.participation_reviewed_at = member.birth_date ? originalMember.participation_reviewed_at : null;
@@ -162,19 +476,23 @@ createServer((request, response) => {
     });
     return;
   }
-  if (birthScenario && ["volei_register_member_profile", "volei_register_participation_profile", "volei_review_and_join", "volei_phone_manage_profile", "volei_respond_profile"].some(name => url.pathname === `/rest/v1/rpc/${name}`)) {
+  if (birthScenario && ["volei_register_membership_photo", "volei_register_member_profile", "volei_register_participation_profile", "volei_review_and_join", "volei_phone_manage_profile", "volei_respond_profile"].some(name => url.pathname === `/rest/v1/rpc/${name}`)) {
     readBody(request, input => {
       if (input.p_birth_date) member.birth_date = input.p_birth_date;
-      const registration = url.pathname.endsWith("volei_register_member_profile") || url.pathname.endsWith("volei_register_participation_profile");
+      const withPhoto = url.pathname.endsWith("volei_register_membership_photo");
+      const registration = withPhoto || url.pathname.endsWith("volei_register_member_profile") || url.pathname.endsWith("volei_register_participation_profile");
       member.participation_reviewed_at = new Date().toISOString();
       if (registration) {
         Object.assign(member, { name: input.p_name, phone: input.p_phone, membership_status: "pending" });
         deviceBinding = input.p_secret_hash;
+        member.photo_path = input.p_photo_path ?? null;
+        member.requested_student_weekdays = input.p_days?.length ? input.p_days : null;
+        member.requested_student_class_time = input.p_class_time;
       } else {
         event.volei_attendance[0].status = input.p_action === "cancel" || ["nao_vai", "limpar"].includes(input.p_status) ? "nao_vai" : "confirmado";
       }
       response.writeHead(200, { "Content-Type": "application/json" });
-      response.end(JSON.stringify(registration ? member.id : url.pathname.endsWith("volei_review_and_join") ? { joined: true, message: "Dados atualizados e presença confirmada." } : null));
+      response.end(JSON.stringify(withPhoto ? { id: member.id,photo_saved: true } : registration ? member.id : url.pathname.endsWith("volei_review_and_join") ? { joined: true, message: "Dados atualizados e presença confirmada." } : null));
     });
     return;
   }
@@ -217,6 +535,7 @@ createServer((request, response) => {
   };
   else if (url.pathname === "/rest/v1/users") result = [{ id: "44444444-4444-4444-8444-444444444444", role: "admin" }];
   else if (url.pathname === "/rest/v1/rpc/is_volei_admin") result = true;
+  else if (url.pathname === "/rest/v1/rpc/volei_access_context") result = { owner: true,permissions: [] };
   else if (url.pathname === "/rest/v1/volei_group_settings") result = [groupSettings];
   else if (url.pathname.startsWith("/rest/v1/rpc/")) result = null;
   else if (url.pathname === "/rest/v1/volei_events") {
@@ -229,7 +548,7 @@ createServer((request, response) => {
   }
   else if (url.pathname === "/rest/v1/volei_attendance") result = event.volei_attendance;
   else if (url.pathname === "/rest/v1/volei_complaints") result = [complaint];
-  else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
+  else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates", "volei_guardian_reviews"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
   else if (url.pathname === "/rest/v1/volei_guests") result = [guest];
   else {
     response.writeHead(404, { "Content-Type": "application/json" });

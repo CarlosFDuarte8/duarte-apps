@@ -166,6 +166,7 @@
 }
 
 @media (max-width: 1024px) {
+  .volley-app .volley-sidebar nav a.volley-access-nav { display: none; }
   .volley-app .volley-sidebar {
     position: static;
     width: 100%;
