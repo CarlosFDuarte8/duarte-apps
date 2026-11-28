@@ -39,6 +39,8 @@ import { PhoneInput } from "./phone-input";
 import { useRun } from "./use-run";
 import { LinkPending } from "./link-pending";
 import { PersonAvatar } from "./person-avatar";
+import { QuickSkillLevel } from "./quick-skill-level";
+import { PendingSkillLevels } from "./pending-skill-levels";
 import { ageLabel, ageOn, hasMinimumParticipantAge } from "@/lib/volei/profile";
 import "./management.css";
 import "./volei.css";
@@ -127,7 +129,9 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
             <h2 id="vm-members-heading">Lista de membros</h2>
             <p>Contatos e preferências do seu grupo, em um só lugar.</p>
           </div>
-          <Button
+          <div className="vm-member-toolbar-actions">
+            <PendingSkillLevels members={filtered} />
+            <Button
             type="button"
             onClick={() => setCreating(!creating)}
             aria-expanded={creating}
@@ -135,7 +139,8 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
           >
             <Plus aria-hidden="true" />
             {creating ? "Fechar cadastro" : "Novo membro"}
-          </Button>
+            </Button>
+          </div>
         </header>
 
         {creating && (
@@ -265,6 +270,7 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
                       >
                         {ageLabel(m.birth_date)}
                       </small>
+                      <div className="vm-member-level"><QuickSkillLevel id={m.id} name={m.name} level={m.skill_level} /></div>
                     </div>
                   </div>
                 </TableCell>

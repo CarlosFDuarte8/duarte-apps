@@ -52,6 +52,14 @@ let notices = [];
 let noticeRead = false;
 let guardianReview = { guardian_presented: false,declaration_received: false };
 let memberListScenario = false;
+let memberListFailNext = false;
+let memberLevelWrites = [];
+let guestMembersScenario = false;
+let guestLinks = [];
+let promotedMembers = [];
+let guestMemberWrites = [];
+let failGuestMember = false;
+const originalGuest = structuredClone(guest);
 let memberEditorScenario = false;
 let editorDeleted = false;
 let editorFailNext = false;
@@ -64,6 +72,7 @@ const memberListRows = [
   { ...originalMember,id: "77777777-7777-4777-8777-777777777777",name: "Carla Turma Pendente",phone: "+5561999993333",requested_student_weekdays: [2],requested_student_class_time: "18:00" },
   { ...originalMember,id: "88888888-8888-4888-8888-888888888888",name: "Daniel Sem Turma",phone: "+5561999994444",preferred_weekdays: [2] },
 ];
+const originalMemberListRows = structuredClone(memberListRows);
 const staffUser = { id: "77777777-7777-4777-8777-777777777777",email: "helper@example.test",aud: "authenticated",role: "authenticated",created_at: `${date}T00:00:00Z`,app_metadata: {},user_metadata: {} };
 const accessCandidate = { id: "66666666-6666-4666-8666-666666666666",name: "Novo membro pendente",membership_status: "pending",is_active: false,blocked: false,points: 0,token: "" };
 function readBody(request, done) {
@@ -83,6 +92,41 @@ createServer((request, response) => {
   function json(data, status=200) {
     response.writeHead(status,{ "Content-Type": "application/json","Content-Range": Array.isArray(data) ? `0-${Math.max(0,data.length-1)}/${data.length}` : "*/*" });
     response.end(JSON.stringify(data));
+  }
+  if (url.pathname === "/__test__/guest-members") {
+    if (request.method === "GET") { json({ links: guestLinks,members: [member,...promotedMembers],writes: guestMemberWrites,guest }); return; }
+    readBody(request,input => {
+      if (input.failNext) { failGuestMember=true; json({}); return; }
+      guestMembersScenario=!input.reset; guestLinks=[]; promotedMembers=[]; guestMemberWrites=[]; failGuestMember=false;
+      Object.assign(member,structuredClone(originalMember)); Object.assign(guest,structuredClone(originalGuest));
+      if (input.invite) guest.status="nao_vai";
+      if (input.incomplete) { guest.birth_date=null; guest.phone=null; }
+      json({});
+    }); return;
+  }
+  if (url.pathname === "/rest/v1/volei_guest_member_links") { json(guestLinks); return; }
+  if (guestMembersScenario) {
+    if (url.pathname === "/rest/v1/volei_members" && request.method === "GET") {
+      const rows=[member,...promotedMembers]; const personId=url.searchParams.get("id");
+      json(personId ? rows.filter(row=>`eq.${row.id}`===personId) : rows); return;
+    }
+    if (url.pathname === "/rest/v1/volei_guests") { json([guest]); return; }
+    if (url.pathname === "/rest/v1/rpc/volei_guest_member_names") {
+      readBody(request,input => json(input.p_name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()==="joao de sa" ? [{ name: "João de Sá" }] : [])); return;
+    }
+    if (url.pathname === "/rest/v1/rpc/volei_add_phone_guest") {
+      readBody(request,input=>{ guestMemberWrites.push(input); json({ code: "P0001",message: "Já existe um cadastro de membro: João de Sá. Essa pessoa deve confirmar presença pelo próprio acesso." },400); }); return;
+    }
+    if (url.pathname === "/rest/v1/rpc/volei_link_guest_member") {
+      readBody(request,input=>{
+        guestMemberWrites.push(input);
+        if(failGuestMember){ failGuestMember=false; json({ code: "P0001",message: "Falha simulada. Confira o cadastro e tente novamente." },400); return; }
+        let target=[member,...promotedMembers].find(row=>row.id===input.p_member);
+        if (!target) { target={ ...structuredClone(originalMember),id: "99999999-9999-4999-8999-999999999999",name: input.p_name,phone: input.p_phone,birth_date: input.p_birth_date,device_secret_hash: null }; promotedMembers.push(target); }
+        guestLinks=[{ guest_id: guest.id,member_id: target.id,guest_name: guest.name,guest_phone: guest.phone,volei_members: { name: target.name } }];
+        json({ memberId: target.id,photoPath: null });
+      }); return;
+    }
   }
   if (url.pathname === "/__test__/member-editor") {
     if (request.method === "GET") { json({ member,writes: editorWrites,log: editorPointLog,guardian: editorGuardian }); return; }
@@ -116,8 +160,24 @@ createServer((request, response) => {
       }); return;
     }
   }
-  if (url.pathname === "/__test__/member-list" && request.method === "POST") { readBody(request,input => { memberListScenario = !input.reset; json({}); }); return; }
-  if (memberListScenario && url.pathname === "/rest/v1/volei_members") { json(memberListRows); return; }
+  if (url.pathname === "/__test__/member-list") {
+    if(request.method === "GET") { json({ members: memberListRows,writes: memberLevelWrites }); return; }
+    readBody(request,input => {
+      if(input.failNext) { memberListFailNext=true; json({}); return; }
+      memberListScenario = !input.reset; memberListFailNext=false; memberLevelWrites=[];
+      memberListRows.forEach((row,index)=>Object.assign(row,structuredClone(originalMemberListRows[index])));
+      if(input.pendingSkills) { memberListRows.forEach(row=>{ row.skill_level=null; }); memberListRows[3].is_active=false; }
+      json({});
+    }); return;
+  }
+  if (memberListScenario && url.pathname === "/rest/v1/volei_members") {
+    if(request.method === "PATCH") { readBody(request,input=>{
+      if(memberListFailNext) { memberListFailNext=false; json({ code: "P0001",message: "Falha simulada" },400); return; }
+      const row=memberListRows.find(row=>`eq.${row.id}`===url.searchParams.get("id"));
+      if(row) { Object.assign(row,input); memberLevelWrites.push({ memberId: row.id,...input }); } json(null);
+    }); return; }
+    json(memberListRows); return;
+  }
   if (url.pathname === "/__test__/notices" && request.method === "POST") {
     readBody(request,input => {
       noticesScenario = input.reset ? null : input;

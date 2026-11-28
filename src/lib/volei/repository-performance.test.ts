@@ -54,6 +54,7 @@ function fixture() {
       if (name === "./profile") return profile;
       if (name === "./participation-policy") return participationPolicy;
       if (name === "./photos") return { signPhotos: async (rows: unknown[]) => rows };
+      if (name === "./guest-members") return { guestMemberLinks: async () => [],matchingGuestLink: () => undefined };
       throw new Error(name);
     },
   });

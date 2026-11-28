@@ -21,6 +21,7 @@ import { VolleyIcon } from "./volley-icon";
 import { PhoneField } from "./phone-input";
 import { useCopy, useRun } from "./use-run";
 import { QueuePosition } from "./queue-position";
+import { useGuestMemberCheck } from "./guest-member-check";
 export type MyGame = {
   name: string;
   phone: string;
@@ -66,6 +67,7 @@ export function GameResponse({
   const activeGuest =
     mine?.guest &&
     (mine.guest.status === "confirmado" || mine.guest.status === "espera");
+  const guestMember = useGuestMemberCheck(guest,!!participating && !!approved && !activeGuest && !finished);
   function run(action: () => Promise<{ error: string }>, success: string) {
     execute(action, () => dialog.current?.close(), "Atualizando sua participação…", success);
   }
@@ -210,6 +212,7 @@ export function GameResponse({
                       className="game-form"
                       onSubmit={(e) => {
                         e.preventDefault();
+                        if (guestMember.duplicate) return;
                         run(
                           () =>
                             manageGame({
@@ -240,6 +243,7 @@ export function GameResponse({
                         />
                       </label>
                       <div>
+                        {guestMember.notice}
                         <PhoneField label="Telefone do convidado"
                           value={guestPhone}
                           onChange={setGuestPhone}
@@ -253,7 +257,7 @@ export function GameResponse({
                       <Button
                         type="submit"
                         variant="outline"
-                        disabled={pending || !canJoin}
+                        disabled={pending || !canJoin || guestMember.duplicate}
                       >
                         Solicitar vaga para convidado
                       </Button>

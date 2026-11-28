@@ -44,6 +44,10 @@ publicação, RLS, as três exigências e a preservação de confirmações e ca
 
 `member-editor.spec.ts` verifica os rascunhos ao alternar abas, salvamento das seções, pontos e convidados, responsáveis de menores, aprovação de cadastro e confirmações administrativas. A fixture registra as gravações para comprovar que cancelar não altera dados e que uma falha mantém o modal aberto para nova tentativa.
 
+`guest-members.spec.ts` verifica mesclagem e promoção sem alterar inscrições, erro com nova tentativa, validação de dados obrigatórios, aviso público contendo apenas o nome e alteração de nível no próprio cadastro da lista, preservando os filtros. Inclui celular no tema escuro e desktop no tema claro. As regras reais de autorização, duplicidade, vínculo, idade e proteção contra dupla inscrição ficam em `supabase/guest-members.test.ts`.
+
+`pending-skill-levels.spec.ts` cobre avaliação sequencial com fila estável após revalidação, rascunhos ao navegar, falha e nova tentativa sem avançar, retomada de pessoas puladas e respeito à busca da lista. Fechar sem salvar não grava uma avaliação. O fluxo é exercitado no celular escuro e desktop claro.
+
 Para verificar também o CSS otimizado de produção, compile com `VOLLEY_E2E=1`
 e execute a suíte com `VOLLEY_E2E_PRODUCTION=1`. Exemplo em PowerShell:
 

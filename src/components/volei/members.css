@@ -7,6 +7,7 @@
 .vm-members-toolbar {
   padding: var(--v-card-padding);
 }
+.vm-member-toolbar-actions { display: flex; flex-wrap: wrap; justify-content: end; gap: var(--v-field-gap); }
 .volley-app .vm-members-toolbar h2 {
   font-size: 20px;
   color: var(--vm-component-ink, #304e35);
@@ -54,6 +55,7 @@
 .vm-member-filter-chips > [data-slot="button"] svg { flex-shrink: 0; }
 .vm-member-controls-results { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--v-field-gap); min-height: var(--v-control-small); }
 .vm-member-controls-results > p { margin: 0; color: var(--vm-muted); font-size: var(--v-text-label); }
+.vm-member-level { margin-top: var(--v-field-gap); }
 .vm-members-table {
   border-collapse: collapse;
   table-layout: fixed;
@@ -318,6 +320,8 @@
     width: 100%;
     min-height: 44px;
   }
+  .vm-member-toolbar-actions { width: 100%; }
+  .vm-member-toolbar-actions > [data-slot="button"] { width: 100%; }
   .vm-member-controls-bar { grid-template-columns: minmax(0,1fr) auto; gap: var(--v-field-gap); }
   .vm-member-search-field { grid-column: 1/-1; }
   .vm-create-member {

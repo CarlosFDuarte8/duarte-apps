@@ -34,12 +34,14 @@ export function MemberEditor({
   guests,
   guestCount = 0,
   guardianReview,
+  guestHistory,
 }: {
   member: VoleiMember;
   log: PointLogRow[];
   guests?: ReactNode;
   guestCount?: number;
   guardianReview?: GuardianReview;
+  guestHistory?: ReactNode;
 }) {
   const [tab, setTab] = useState("registration");
   const minor = (ageOn(member.birth_date) ?? 18) < 18;
@@ -215,6 +217,15 @@ export function MemberEditor({
               points={member.points}
               log={log}
             />
+            {guestHistory && (
+              <VolleyCard as="section" className="volley-form">
+                <VolleySectionHeader
+                  title="Histórico como convidado"
+                  description="Inscrições anteriores vinculadas a este membro. Os horários, responsáveis e chamadas originais foram preservados."
+                />
+                {guestHistory}
+              </VolleyCard>
+            )}
             <VolleyCard as="section" className="volley-form">
               <VolleySectionHeader
                 title="Convidados deste membro"

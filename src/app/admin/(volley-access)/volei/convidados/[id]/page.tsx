@@ -9,6 +9,7 @@ import { ageLabel } from "@/lib/volei/profile";
 
 import { ProfileForm } from "@/components/volei/profile-form";
 import { GuestAdminControls } from "@/components/volei/guest-admin-controls";
+import { GuestMembershipActions } from "@/components/volei/guest-membership-actions";
 import { SkillLevelForm } from "@/components/volei/skill-level-form";
 import { PersonalNoticeLink } from "@/components/volei/personal-notice-link";
 import { saveAdminGuestProfile } from "@/app/admin/volei-profile-actions";
@@ -40,6 +41,7 @@ export default async function Page({
         }
       />
       <VolleyCard as="section" className="vp-profile-form">
+        <GuestMembershipActions guest={guest} />
         <p>
           Convidado de{" "}
           <Link href={`/admin/volei/membros/${guest.member_id}`}>

@@ -34,6 +34,7 @@ export async function saveOwnProfile(form: FormData) {
 export async function saveGuestProfile(token: string, form: FormData) {
   const guest = await guestByProfileToken(token);
   if (!guest) return { error: "Este convite não está mais disponível." };
+  if (guest.member_link) return { error: "Este convidado já tem cadastro de membro. Acesse Meu cadastro com o próprio celular para editar seus dados." };
   const result = await saveProfilePhoto(
     serviceClient(),
     "volei_guests",

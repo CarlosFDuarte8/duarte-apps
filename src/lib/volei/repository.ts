@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { serviceClient } from "@/lib/escalas/supabase";
 import { signPhotos } from "./photos";
+import { guestMemberLinks,matchingGuestLink } from "./guest-members";
 import { duplicateMemberMessage } from "./profile";
 import { priorityForEvent } from "./participation-policy";
 import {
@@ -329,6 +330,7 @@ export type GuestRow = {
 };
 
 export type GuestProfileRow = GuestRow & {
+  member_link?: { id: string; name: string } | null;
   event_id: string;
   phone: string | null;
   birth_date: string | null;
@@ -356,7 +358,9 @@ export async function listGuestProfiles(
   client: SupabaseClient,
   memberId?: string,
   eventId?: string,
+  guestIds?: string[],
 ) {
+  if (guestIds && !guestIds.length) return [];
   let query = client
     .from("volei_guests")
     .select(guestProfileColumns)
@@ -364,16 +368,19 @@ export async function listGuestProfiles(
     .limit(200);
   if (memberId) query = query.eq("member_id", memberId);
   if (eventId) query = query.eq("event_id", eventId);
+  if (guestIds) query = query.in("id",guestIds);
   const [{ data, error }, blocks] = await Promise.all([
     query,
     client.from("volei_guest_blocks").select("phone,reason"),
   ]);
   fail(error);
   fail(blocks.error);
+  const links = await guestMemberLinks(client,(data ?? []).map(row => row.id));
   const blocked = new Map(blocks.data?.map((row) => [row.phone, row.reason]));
   return signPhotos(
     ((data ?? []) as unknown as GuestProfileRow[]).map((row) => ({
       ...row,
+      member_link: (() => { const link = matchingGuestLink(row,links); return link ? { id: link.member_id,name: link.volei_members?.name ?? row.name } : null; })(),
       blocked: blocked.has(row.phone),
       blocked_reason: blocked.get(row.phone) ?? "",
     })),
@@ -389,6 +396,7 @@ export async function getGuestProfile(client: SupabaseClient, id: string) {
   fail(error);
   if (!data) return null;
   const row = data as unknown as GuestProfileRow;
+  const linked = matchingGuestLink(row,await guestMemberLinks(client,[id]));
   const block = row.phone
     ? await client
         .from("volei_guest_blocks")
@@ -401,11 +409,19 @@ export async function getGuestProfile(client: SupabaseClient, id: string) {
     await signPhotos([
       {
         ...row,
+        member_link: linked ? { id: linked.member_id,name: linked.volei_members?.name ?? row.name } : null,
         blocked: !!block?.data,
         blocked_reason: block?.data?.reason ?? "",
       },
     ])
   )[0];
+}
+
+export async function memberGuestHistory(client: SupabaseClient,memberId: string) {
+  const { data,error } = await client.from("volei_guest_member_links").select("guest_id").eq("member_id",memberId);
+  fail(error);
+  const rows = await listGuestProfiles(client,undefined,undefined,(data ?? []).map(link=>link.guest_id));
+  return rows.filter(row=>row.member_link?.id === memberId);
 }
 
 export async function guestByProfileToken(token: string) {
@@ -426,7 +442,8 @@ export async function guestByProfileToken(token: string) {
     !["confirmado", "espera"].includes(row.status)
   )
     return null;
-  return (await signPhotos([row]))[0];
+  const linked = matchingGuestLink(row,await guestMemberLinks(serviceClient(),[row.id]));
+  return (await signPhotos([{ ...row,member_link: linked ? { id: linked.member_id,name: linked.volei_members?.name ?? row.name } : null }]))[0];
 }
 
 export async function publicEvent(id: string) {

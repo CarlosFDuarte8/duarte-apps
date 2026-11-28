@@ -11,7 +11,7 @@ export default async function Page() {
       <VolleyPageHeader
         eyebrow="Vôlei"
         title="Convidados"
-        description="Últimas 200 inscrições de convidados, vinculadas ao membro responsável. Convidados não fazem parte do cadastro de membros."
+        description="Últimas 200 inscrições de convidados. Vincule uma pessoa a um membro existente ou promova seu cadastro, preservando o histórico dos convites."
       />
       <VolleyCard as="section">
         <GuestDirectory guests={guests} />

@@ -19,6 +19,16 @@ O padrão atende às rotas `/volei` e `/admin/volei`. `VoleiShell` fornece a nav
 
 `MemberEditor` compõe resumo e abas **Cadastro**, **Participação** e **Histórico**. Os painéis permanecem montados e ficam ocultos ao alternar abas, preservando rascunhos locais de contato, foto, emergência, turma e preferências. Cada formulário mantém seu próprio botão de salvar e as mesmas server actions. `MemberContactForm`, `MemberAdminActions` e `MemberPoints` isolam contato, confirmações administrativas e ajustes de pontuação. Bloqueio, ativação, liberação de aparelho e exclusão pedem confirmação; pontos usam um modal com operação, quantidade e motivo. A conferência dos responsáveis aparece apenas para menores, e os convidados continuam acessíveis pelo histórico. `embedded` permite compor os formulários existentes de turma, preferências e nível dentro de `VolleyCard` sem duplicar molduras ou títulos.
 
+## Mesclagem e avaliação rápida
+
+`GuestMembershipActions` oferece mesclagem e promoção por `VolleyModal`, disponíveis apenas ao administrador principal. A migration `202611280001_volei_guest_members.sql` cria vínculos privados por convite: nenhuma inscrição, fila, chamada ou chave da quadra é transferida automaticamente. Convites anteriores da mesma pessoa (nome normalizado e telefone iguais) são vinculados e aparecem em **Histórico como convidado** no membro. A mesclagem completa apenas campos vazios; a promoção exige telefone e nascimento, aprova o novo membro e mantém pendente a conferência de participação/turma. Fotos são copiadas para objetos independentes. Links públicos antigos não podem editar o cadastro de membro.
+
+O formulário público usa `volei_guest_member_names` (apenas servidor, navegador identificado) para verificar nome completo, ignorando caixa, espaços e acentos. A resposta contém somente nomes; um trigger também impede convites por nome/telefone já pertencente a membro, inclusive por RPCs antigos. Homônimos precisam de revisão da organização; nomes semelhantes não causam mesclagem automática.
+
+`QuickSkillLevel` reutiliza `SkillLevelForm` e `VolleyModal` na lista de membros. A avaliação permanece privada e salvar preserva busca e filtros.
+
+`PendingSkillLevels` abre uma sessão de avaliação dos membros ativos, aprovados, sem bloqueio e sem nível da lista filtrada, na ordem exibida. A fila da sessão permanece estável durante as revalidações. Anterior/Próximo mantêm rascunhos por pessoa sem gravar; Salvar e próximo registra um nível antes de avançar. Falhas permanecem no membro atual. Ao concluir, a sessão mostra quantos foram avaliados e permite retomar os que foram pulados. Fechar descarta somente escolhas ainda não salvas. O formulário compartilhado exige nível de 1 a 5 nesse fluxo; a edição individual mantém a opção de remover a avaliação.
+
 ## Medidas e temas
 
 `design-tokens.css` concentra a escala: corpo de 14 px, rótulos de 13 px, texto auxiliar de 12 px, seções de 20 px e controles de 48 px. Os campos usam 16 px no celular para evitar zoom ao receber foco. Cards usam os tokens de raio, preenchimento e sombra; barras de ferramentas podem usar `size="sm"` e ícones usam `size="icon"`.

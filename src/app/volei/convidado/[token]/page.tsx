@@ -1,5 +1,6 @@
 import { VolleyCard, VolleyPageHeader, VolleySectionHeader } from "@/components/volei/page-frame";
 import { notFound } from "next/navigation";
+import Link from "next/link";
 import { guestByProfileToken } from "@/lib/volei/repository";
 import { today, formatDate } from "@/lib/volei/domain";
 import { ProfileForm } from "@/components/volei/profile-form";
@@ -38,18 +39,18 @@ export default async function Page({
             ? "O administrador liberou sua participação no jogo."
             : guestStandbyNotice}
         </p>
-        <ProfileForm
+        {guest.member_link ? <p className="game-notice">Você já tem cadastro de membro. Este convite continua no histórico deste jogo. Para atualizar seus dados e confirmar os próximos encontros, <Link className="underline" href="/volei/meu-cadastro">acesse Meu cadastro com seu próprio celular</Link>.</p> : <ProfileForm
           emergency={guest}
           name={guest.name}
           birthDate={guest.birth_date}
           photoUrl={guest.photo_url}
           maxDate={today()}
           save={saveGuestProfile.bind(null, token)}
-        />
-        <small>
+        />}
+        {!guest.member_link && <small>
           Este link é pessoal e vale para este jogo. Você participa como
           convidado, sem entrar no cadastro de membros.
-        </small>
+        </small>}
       </VolleyCard>
     </div>
   );
