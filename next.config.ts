@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import path from "path";
 import { existsSync, readFileSync } from "node:fs";
 import { PHASE_DEVELOPMENT_SERVER } from "next/constants";
+import { networkInterfaces } from "node:os";
 
 const output = process.env.VOLLEY_E2E === "1" ? ".next-e2e" : ".next";
 const sessionFile = path.join(__dirname, output, "development-session");
@@ -28,9 +29,20 @@ const nextConfig: NextConfig = {
 export default function config(phase: string): NextConfig {
   return {
     ...nextConfig,
-    // Dev chunk URLs are reused after edits. Never keep an older client bundle
-    // alongside freshly rendered server HTML (production assets stay cached).
     ...(phase === PHASE_DEVELOPMENT_SERVER ? {
+      // DHCP can change this machine's LAN address. Safari sends that address
+      // as the Origin of development requests, including the HMR connection.
+      // Allow only this machine's current interfaces, never the whole subnet.
+      allowedDevOrigins: [...new Set([
+        ...(nextConfig.allowedDevOrigins ?? []),
+        ...Object.values(networkInterfaces()).flatMap(addresses =>
+          (addresses ?? [])
+            .filter(address => !address.internal && address.family === "IPv4")
+            .map(address => address.address),
+        ),
+      ])],
+      // Dev chunk URLs are reused after edits. Never keep an older client bundle
+      // alongside freshly rendered server HTML (production assets stay cached).
       async headers() {
         return [{
           source: "/_next/static/:path*",

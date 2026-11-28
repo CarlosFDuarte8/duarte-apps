@@ -16,6 +16,7 @@ export function VolleyPagination({
   pageSize,
   onPage,
   onPageSize,
+  label = "Paginação dos membros",
 }: {
   page: number;
   totalPages: number;
@@ -25,6 +26,7 @@ export function VolleyPagination({
   pageSize: number;
   onPage: (page: number) => void;
   onPageSize: (size: number) => void;
+  label?: string;
 }) {
   const id = useId();
   return (
@@ -32,7 +34,7 @@ export function VolleyPagination({
       <p className={styles.count} aria-live="polite">
         Exibindo {start}–{end} de {total}
       </p>
-      <nav aria-label="Paginação dos membros" className={styles.pages}>
+      <nav aria-label={label} className={styles.pages}>
         <Button
           type="button"
           variant="outline"

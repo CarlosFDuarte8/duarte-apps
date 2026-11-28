@@ -30,7 +30,9 @@ for (const [width,theme] of [[320,"dark"],[1280,"light"]] as const) {
     await expect(page.locator(".vn-print")).toContainText("Orientação aos menores");
     await expect(page.locator(".gate-sheet")).not.toContainText(/2010-01-01|Responsável apresentado|Declaração recebida e conferida/);
     await page.goto(`/admin/volei/${event}/quadra`);
-    await expect(page.getByRole("heading",{ name: "Orientação aos menores",exact: true })).toBeVisible();
+    await expect(page.getByRole("heading",{ name: "Orientação aos menores",exact: true })).toHaveCount(0);
+    await page.getByText("Mais opções do jogo",{ exact: true }).click();
+    await expect(page.getByRole("link",{ name: "Conferir responsáveis e declarações deste jogo",exact: true })).toBeVisible();
     await expect(page.getByRole("button",{ name: "Registrar minha ciência" })).toHaveCount(0);
     expect(errors).toEqual([]);
   });

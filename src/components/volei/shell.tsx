@@ -84,6 +84,7 @@ export function VoleiShell({
     <ActivityProvider>
       <div
         data-ui="quadra"
+        data-court-page={admin && /^\/admin\/volei\/[^/]+\/quadra$/.test(path ?? "") || undefined}
         data-members-directory={admin && access.owner && path === "/admin/volei/membros" || undefined}
         className={`volley-app${admin ? "" : " volley-public"}${collapsed ? " volley-sidebar-collapsed" : ""}`}
       >

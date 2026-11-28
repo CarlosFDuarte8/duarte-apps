@@ -13,12 +13,16 @@ export function QuickSkillLevel({
   level,
   guest = false,
   compact = false,
+  inline = false,
+  disabled = false,
 }: {
   id: string;
   name: string;
   level?: number | null;
   guest?: boolean;
   compact?: boolean;
+  inline?: boolean;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,11 +38,12 @@ export function QuickSkillLevel({
           type="button"
           variant="outline"
           size="sm"
-          data-density={compact ? "badge" : undefined}
+          disabled={disabled}
+          data-density={inline ? "inline" : compact ? "badge" : undefined}
           aria-label={`Alterar nível de ${name}: ${skillLabels[level ?? 0]}`}
         >
           <Pencil aria-hidden="true" />
-          {level ? `${level} · ` : ""}
+          {!inline && level ? `${level} · ` : ""}
           {skillLabels[level ?? 0]}
         </Button>
       }

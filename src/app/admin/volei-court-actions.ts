@@ -3,7 +3,8 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { requireVoleiAdmin } from "@/lib/volei/auth";
 import { requireVoleiPermission } from "@/lib/volei/access";
-import { mutateCourt } from "@/lib/volei/court-repository";
+import { mutateCourt, mutateCourtArrivals } from "@/lib/volei/court-repository";
+import type { CourtArrivalBatchResult } from "@/lib/volei/court";
 const key = z.string().regex(/^[mg]:[a-f0-9-]{36}$/);
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.enum(["arrive", "leave", "undo"]), key }),
@@ -61,4 +62,14 @@ export async function setCourtCapacity(eventId: string, teams: 3 | 4) {
   revalidatePath("/admin/volei", "layout");
   revalidatePath("/volei", "layout");
   return { error: "" };
+}
+
+export async function registerCourtArrivals(input: unknown): Promise<CourtArrivalBatchResult> {
+  const { client, access } = await requireVoleiPermission("court.manage");
+  const parsed = z.object({ eventId: z.uuid(), version: z.number().int().min(0), keys: z.array(key).min(1).max(100) }).safeParse(input);
+  if (!parsed.success) return { error: "Confira os participantes selecionados.", completed: [], failed: [] };
+  const result = await mutateCourtArrivals(client, parsed.data.eventId, parsed.data.keys, parsed.data.version, !access.owner);
+  revalidatePath("/admin/volei", "layout");
+  if (result.completed.length) revalidatePath("/volei", "layout");
+  return result;
 }

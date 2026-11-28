@@ -21,7 +21,7 @@
 }
 .metric::after { content: ""; position: absolute; z-index: -1; right: -14%; bottom: -87px; width: 105%; height: 110px; border-radius: 50% 55% 0 0; background: var(--metric-wash); transform: rotate(-15deg); opacity: 0.65; }
 .metric > div { display: flex; align-items: center; gap: 12px; }
-.metric > div > span { min-width: 0; color: var(--vm-muted); font-size: var(--v-text-label, 13px); font-weight: 600; line-height: 1.5; }
+.metric > div > span { min-width: 0; color: var(--vm-muted); font-size: var(--v-metric-label-size, var(--v-text-label, 13px)); font-weight: 600; line-height: var(--v-metric-label-line-height, 1.5); }
 .metric i { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px; background: var(--metric-wash); color: var(--metric-color); }
 .metric svg { width: 22px; height: 22px; }
 .metric:global(.vx-stat-green) { --metric-color: #15996f; --metric-wash: #e0f4ee; }

@@ -188,6 +188,17 @@
 @media(max-width: 480px) { .volley-app[data-ui="quadra"] .volley-content .volley-tabs-list > [data-slot="button"] { padding-inline: 4px; font-size: var(--v-text-small); white-space: nowrap; } }
 
 /* Opt-in compact evaluation triggers; touch targets stay 44px on phones. */
+.volley-app[data-ui="quadra"] .volley-content [data-slot="volley-segmented"] { display: grid; gap: 4px; padding: 4px; border: 1px solid var(--vm-line); border-radius: var(--v-control-radius); background: var(--vm-subtle); }
+.volley-app[data-ui="quadra"] .volley-content [data-slot="volley-segmented"] > [data-slot="button"] { min-width: 0; padding: 6px; background: transparent; border-color: transparent; color: var(--vm-muted) !important; font-size: var(--v-text-label); transition: background 120ms, color 120ms; }
+.volley-app[data-ui="quadra"] .volley-content [data-slot="volley-segmented"] > [data-slot="button"][aria-pressed="true"] { background: var(--vm-action); color: var(--vm-action-ink) !important; }
+.volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="inline"] { flex-direction: row-reverse; justify-content: flex-end; gap: 4px; max-width: 100%; padding: 0; min-height: var(--v-control-icon); border: 0; background: transparent; color: var(--vm-muted) !important; font-size: var(--v-text-small); line-height: 1.35; text-align: left; }
+.volley-app[data-ui="quadra"] .volley-content [data-density="inline"] svg { width: 13px; height: 13px; }
+.volley-app[data-ui="quadra"][data-court-operations].vc-game-overlay { z-index: 120; inset: 0; width: 100%; max-width: none; max-height: none; min-height: 0; translate: none; transform: none; border: 0; border-radius: 0; margin: 0; padding: 0; background: var(--vm-page); color: var(--vm-ink); }
+/* Clear Tailwind's individual translation before centering with transform.
+   Static translate declarations are lowered by the production CSS compiler. */
+:root:has(.volley-app[data-court-page]) .volley-app.volley-modal[data-ui="quadra"] { --tw-translate-x: 0px; --tw-translate-y: 0px; transform: translate(-50%, -50%); }
+.volley-app[data-court-operations] > .volley-live-content { display: block; width: 100%; max-width: 1040px; min-height: 100%; margin: auto; padding: max(var(--v-page-padding), env(safe-area-inset-top, 0px)) max(var(--v-page-padding), env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(var(--v-page-padding), env(safe-area-inset-left, 0px)); }
+@media(max-width: 1024px) { .volley-app[data-court-page] [data-slot="volley-page"] { padding-bottom: 64px; } }
 .volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="badge"] { min-height: 30px; height: auto; max-width: 100%; padding: 4px 8px; border-radius: var(--v-control-radius); background: var(--vm-subtle); color: var(--vm-accent) !important; font-size: var(--v-text-small); line-height: 1.4; text-align: left; }
 .volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="badge"] svg { width: 12px; height: 12px; flex-shrink: 0; }
 :root:has(.volley-app) .volley-app[data-members-directory] [data-slot="badge"][data-member-active] { background: var(--vm-component-success-surface); color: var(--vm-component-success-ink); border-color: var(--vm-component-success-line); }

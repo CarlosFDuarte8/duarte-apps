@@ -52,6 +52,12 @@ let notices = [];
 let noticeRead = false;
 let guardianReview = { guardian_presented: false,declaration_received: false };
 let memberListScenario = false;
+let courtScenario = null;
+let courtRows = [];
+let courtGuests = [];
+let courtSession = { version: 0, state: null };
+let courtWrites = [];
+let courtFailureKey = null;
 let memberListFailNext = false;
 let memberLevelWrites = [];
 let guestMembersScenario = false;
@@ -92,6 +98,55 @@ createServer((request, response) => {
   function json(data, status=200) {
     response.writeHead(status,{ "Content-Type": "application/json","Content-Range": Array.isArray(data) ? `0-${Math.max(0,data.length-1)}/${data.length}` : "*/*" });
     response.end(JSON.stringify(data));
+  }
+  if (url.pathname === "/__test__/court") {
+    if (request.method === "GET") { json({ session: courtSession, writes: courtWrites, members: courtRows, guests: courtGuests }); return; }
+    readBody(request, input => {
+      if(input.failKey) { courtFailureKey=input.failKey; json({}); return; }
+      courtScenario=input.reset ? null : input; courtWrites=[]; courtFailureKey=null; courtSession={ version: 0,state: null };
+      Object.assign(event,structuredClone(originalEvent));
+      if(courtScenario) {
+        courtRows=Array.from({ length: 20 },(_,index)=>({ ...structuredClone(originalMember),id: `cccccccc-cccc-4ccc-8ccc-${String(index).padStart(12,"0")}`,name: index===0 ? "Ana de Albuquerque Nome Extenso para Conferir a Quadra" : `Pessoa ${String(index+1).padStart(2,"0")}`,skill_level: index%5+1 }));
+        courtGuests=[{ ...structuredClone(originalGuest),member_id: courtRows[0].id,status: "confirmado" },{ ...structuredClone(originalGuest),id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",member_id: courtRows[1].id,name: "Convidado aguardando",status: "espera" }];
+        event.volei_attendance=courtRows.map((person,index)=>({ member_id: person.id,status: index<17 ? "confirmado" : "espera",checked_in_at: null,registered_at: `${date}T10:00:00Z`,volei_members: person }));
+        event.volei_guests=courtGuests;
+        if(input.closed) event.presence_closed_at=`${date}T23:00:00Z`;
+      }
+      json({});
+    }); return;
+  }
+  if(courtScenario) {
+    if(url.pathname === "/rest/v1/rpc/volei_access_context" && courtScenario.helper) { json({ owner: false,permissions: ["court.manage"],profileName: "Quadra",name: "Auxiliar" });return; }
+    if(url.pathname === "/rest/v1/rpc/is_volei_admin" && courtScenario.helper) { json(false);return; }
+    if(url.pathname === "/rest/v1/rpc/volei_management_members") { json(courtRows.map(({ id,name,is_active,blocked,membership_status,skill_level })=>({ id,name,is_active,blocked,membership_status,skill_level })));return; }
+    if(url.pathname === "/rest/v1/rpc/volei_management_event") { json({ event,attendance: event.volei_attendance,guests: courtGuests,court: courtSession.state ? courtSession : null });return; }
+    if(url.pathname === "/rest/v1/volei_members") {
+      if(request.method === "PATCH") { readBody(request,input=>{ const row=courtRows.find(row=>`eq.${row.id}`===url.searchParams.get("id")); if(row)Object.assign(row,input);json(null); });return; }
+      json(url.searchParams.get("membership_status")==="eq.pending" ? [] : courtRows);return;
+    }
+    if(url.pathname === "/rest/v1/volei_guests") {
+      if(request.method === "PATCH") { readBody(request,input=>{ const row=courtGuests.find(row=>`eq.${row.id}`===url.searchParams.get("id")); if(row)Object.assign(row,input);json(null); });return; }
+      json(courtGuests);return;
+    }
+    if(url.pathname === "/rest/v1/volei_events") {
+      if(request.method === "PATCH") { readBody(request,input=>{ Object.assign(event,input);json([event]); });return; }
+      json([event]);return;
+    }
+    if(url.pathname === "/rest/v1/volei_court_sessions") { json(courtSession.state ? [courtSession] : []);return; }
+    if(url.pathname === "/rest/v1/rpc/volei_save_court") {
+      readBody(request,input=>{
+        if(input.p_version!==courtSession.version) { json({ code: "P0001",message: "A quadra foi atualizada em outro acesso." },400);return; }
+        const newcomers=input.p_state.arrivals.filter(person=>!person.departedAt && !courtSession.state?.arrivals.some(old=>old.key===person.key && !old.departedAt));
+        if(newcomers.some(person=>person.key===courtFailureKey)) { courtFailureKey=null;json({ code: "P0001",message: "Pendência simulada: confira a liberação com a organização." },400);return; }
+        if(event.presence_closed_at) { json({ code: "P0001",message: "A chamada já foi concluída." },400);return; }
+        courtSession={ version: courtSession.version+1,state: input.p_state };courtWrites.push(structuredClone(input));
+        for(const arrival of input.p_state.arrivals) {
+          const found=arrival.key.startsWith("m:") ? event.volei_attendance.find(row=>row.member_id===arrival.key.slice(2)) : courtGuests.find(row=>row.id===arrival.key.slice(2));
+          if(found)found.checked_in_at ??=arrival.arrivedAt;
+        }
+        json(courtSession.version);
+      });return;
+    }
   }
   if (url.pathname === "/__test__/guest-members") {
     if (request.method === "GET") { json({ links: guestLinks,members: [member,...promotedMembers],writes: guestMemberWrites,guest }); return; }

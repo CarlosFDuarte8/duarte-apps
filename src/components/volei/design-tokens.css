@@ -46,7 +46,23 @@
   --v-card-radius: 16px;
 }
 
+.volley-app:is([data-court-page], [data-court-operations]) {
+  --v-page-gap: var(--v-directory-gap);
+  --v-page-padding: 24px;
+  --v-card-radius: 16px;
+  --v-control-height: 44px;
+  --v-control-small: 44px;
+  --v-button-padding-block: 10px;
+  --v-court-row-height: 68px;
+  --v-metric-label-size: var(--v-text-small);
+  --v-metric-label-line-height: 1.2;
+  --v-court-score-size: 44px;
+  --v-court-avatar: 36px;
+  --v-court-batch-space: 136px;
+}
+
 @media (max-width: 767px) {
+  .volley-app:is([data-court-page], [data-court-operations]) { --v-page-padding: 12px; --v-title-section: 18px; --v-court-batch-space: 168px; }
   .volley-app[data-members-directory] { --v-page-padding: 12px; --v-title-section: 18px; }
   :root:has(.volley-app) {
     --v-directory-padding: 12px;
