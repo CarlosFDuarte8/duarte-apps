@@ -15,7 +15,7 @@ import {
 } from "./domain";
 
 const eventColumns =
-  "id,date,title,start_time,location,notes,closed,registration_deadline,guests_open_at,presence_closed_at,max_teams,calendar_enabled,directions_enabled,directions_url";
+  "id,date,title,start_time,location,notes,closed,registration_deadline,guests_open_at,presence_closed_at,max_teams,calendar_enabled,directions_enabled,directions_url,allow_minors,allow_guests";
 const memberColumns =
   "id,name,token,points,blocked,blocked_reason,is_active,phone,is_core,student_weekdays,requested_student_weekdays,student_class_time,requested_student_class_time,participation_reviewed_at,preferred_weekdays,preferred_dates,unavailable_dates,preference_notes,membership_status,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship";
 
@@ -76,6 +76,13 @@ export async function listEvents(client: SupabaseClient, month: string) {
       declined: rows.filter((r) => r.status === "nao_vai").length,
     };
   });
+}
+
+export async function listEventCandidates(client: SupabaseClient) {
+  const { data, error } = await client.from("volei_members").select("id,name")
+    .eq("membership_status", "approved").eq("is_active", true).eq("blocked", false).order("name");
+  fail(error);
+  return (data ?? []) as Pick<VoleiMember, "id" | "name">[];
 }
 
 export async function listMembers(client: SupabaseClient) {
@@ -338,6 +345,7 @@ export type GuestProfileRow = GuestRow & {
   photo_url?: string | null;
   volei_members: { id: string; name: string } | null;
   volei_events: {
+    allow_guests?: boolean;
     id: string;
     date: string;
     title: string;
@@ -352,7 +360,7 @@ export type GuestProfileRow = GuestRow & {
   emergency_relationship: string;
 };
 const guestProfileColumns =
-  "id,event_id,member_id,name,status,registered_at,queue_order,phone,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship,volei_members(id,name),volei_events(id,date,title,closed,presence_closed_at)";
+  "id,event_id,member_id,name,status,registered_at,queue_order,phone,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship,volei_members(id,name),volei_events(id,date,title,closed,presence_closed_at,allow_guests)";
 
 export async function listGuestProfiles(
   client: SupabaseClient,

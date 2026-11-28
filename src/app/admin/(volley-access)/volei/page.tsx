@@ -1,7 +1,7 @@
 import { requireVoleiAdmin } from "@/lib/volei/auth";
 import { EventCreator } from "@/components/volei/event-creator";
 import { VolleyDashboard } from "@/components/volei/dashboard";
-import { listEvents } from "@/lib/volei/repository";
+import { listEvents, listEventCandidates } from "@/lib/volei/repository";
 import { currentMonth, monthPattern } from "@/lib/volei/domain";
 import { todayTasks } from "@/lib/volei/today-tasks";
 import { TodayTasks } from "@/components/volei/today-tasks";
@@ -22,14 +22,14 @@ export default async function Page({
     return <StaffDashboard access={session.access} month={month} items={items} />;
   }
   const { client } = await requireVoleiAdmin();
-  const [items, tasks] = await Promise.all([listEvents(client, month), todayTasks(client)]);
+  const [items, tasks, members] = await Promise.all([listEvents(client, month), todayTasks(client), listEventCandidates(client)]);
   return (
     <VolleyDashboard
       items={items}
       admin
       month={month}
       tasks={<TodayTasks data={tasks} />}
-      creator={<EventCreator month={month} />}
+      creator={<EventCreator month={month} members={members} />}
     />
   );
 }

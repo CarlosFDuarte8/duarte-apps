@@ -14,17 +14,19 @@ export function AdminGuestForm({
   sponsors,
   finalized,
   embedded = false,
+  allowed = true,
 }: {
   eventId: string;
   sponsors: { id: string; name: string }[];
   finalized: boolean;
   embedded?: boolean;
+  allowed?: boolean;
 }) {
   const { run, pending, feedback } = useRun({ revalidated: true });
   const [memberId, setMemberId] = useState("");
   const [name, setName] = useState("");
   const [receipt, setReceipt] = useState("");
-  const unavailable = finalized || sponsors.length === 0;
+  const unavailable = finalized || !allowed || sponsors.length === 0;
   return (
     <VolleyCard as="section"
       data-variant={embedded ? "embedded" : undefined}
@@ -36,6 +38,7 @@ export function AdminGuestForm({
         Inclusão pelo administrador, mesmo após o prazo. Para cadastrar como seu
         convidado, escolha seu nome como responsável.
       </p>
+      {!allowed && <p role="status">Este encontro não autoriza convidados. A autorização pode ser alterada nos detalhes do dia pelo administrador.</p>}
       {finalized ? (
         <p>A presença deste jogo já foi concluída.</p>
       ) : sponsors.length === 0 ? (

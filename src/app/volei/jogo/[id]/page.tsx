@@ -111,7 +111,9 @@ export default async function Page({
                 }).format(displayedDate)}
         />}
       />
+      {event.allow_minors === false && <p className="game-notice" role="note">Este encontro permite novas confirmações apenas para participantes com 18 anos completos no dia do jogo.</p>}
       <EventLinks event={event} />
+      {event.allow_guests === false && <p className="game-notice">Este encontro não autoriza novos convites nem liberações de convidados.</p>}
       <NoticeFeed context={notices} identified={!!player} />
       <div className="game-summary-strip">
         <span>
@@ -140,6 +142,7 @@ export default async function Page({
       </nav>
       <div className="game-page-grid">
         <GameResponse
+          allowGuests={event.allow_guests !== false}
           noticeIssue={notices.issue}
           eventId={id}
           eventDate={event.date}

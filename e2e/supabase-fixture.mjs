@@ -17,7 +17,7 @@ const member = {
 const event = {
   id, date, title: "Vôlei da galera — encontro com título comprido para testar a responsividade",
   start_time: "20:00", location: "Ginásio com endereço e nome muito compridos para testar a quebra de linhas",
-  notes: "Traga água e chegue com antecedência.", closed: false, max_teams: 3,
+  notes: "Traga água e chegue com antecedência.", closed: false, max_teams: 3, allow_minors: true, allow_guests: true,
   calendar_enabled: false, directions_enabled: false, directions_url: null,
   registration_deadline: `${date}T23:59:00-03:00`, guests_open_at: null, presence_closed_at: null,
   volei_attendance: ["confirmado", "confirmado", "reservado", "espera"].map((status, i) => ({
@@ -35,11 +35,14 @@ const guest = {
 const groupSettings = { id: true, whatsapp_invite_url: null };
 const originalMember = structuredClone(member);
 const originalEvent = structuredClone(event);
+let eventCreationScenario = null;
+let eventCreationWrites = [];
 let birthScenario = false;
 let usabilityScenario = false;
 let deviceBinding = null;
 let pendingApproval = false;
 let noGame = false;
+let noGuest = false;
 let failEvents = false;
 let participationScenario = false;
 let joinAllowed = false;
@@ -361,11 +364,23 @@ createServer((request, response) => {
     const photo = registrationPhotos.get(url.pathname.slice("/storage/v1/object/sign/volei-profiles/".length));
     response.writeHead(photo ? 200 : 404, { "Content-Type": "image/webp" }); response.end(photo); return;
   }
+  if (url.pathname === "/__test__/event-creation") {
+    if (request.method === "GET") { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ writes: eventCreationWrites, event })); return; }
+    readBody(request, input => { eventCreationScenario = input.reset ? null : {}; eventCreationWrites = []; response.writeHead(200, { "Content-Type": "application/json" }); response.end("{}"); }); return;
+  }
+  if (eventCreationScenario && url.pathname === "/rest/v1/rpc/volei_create_events") {
+    readBody(request, input => {
+      eventCreationWrites.push(input);
+      response.writeHead(200, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ created: input.p_dates.length, skipped: 0, confirmed: input.p_dates.length * input.p_member_ids.length }));
+    }); return;
+  }
   if (url.pathname === "/__test__/participation" && request.method === "POST") {
     readBody(request, input => {
       Object.assign(member, structuredClone(originalMember));
       Object.assign(event, structuredClone(originalEvent));
       participationScenario = !input.reset;
+      event.allow_minors = input.allowMinors ?? true;
       birthScenario = false; usabilityScenario = false;
       deviceBinding = createHash("sha256").update("a".repeat(64)).digest("hex");
       joinAllowed = !!input.joinAllowed;
@@ -408,6 +423,9 @@ createServer((request, response) => {
       participationScenario = false;
       pendingApproval = !!input.pendingApproval;
       noGame = !!input.noGame;
+      noGuest = !!input.noGuest;
+      event.allow_guests = input.allowGuests ?? true;
+      event.guests_open_at = input.guestsOpenAt ?? null;
       failEvents = !!input.failEvents;
       birthScenario = false;
       deviceBinding = input.bound === false ? null : createHash("sha256").update("a".repeat(64)).digest("hex");
@@ -549,7 +567,7 @@ createServer((request, response) => {
   else if (url.pathname === "/rest/v1/volei_attendance") result = event.volei_attendance;
   else if (url.pathname === "/rest/v1/volei_complaints") result = [complaint];
   else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates", "volei_guardian_reviews"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
-  else if (url.pathname === "/rest/v1/volei_guests") result = [guest];
+  else if (url.pathname === "/rest/v1/volei_guests") result = noGuest ? [] : [{ ...guest, volei_events: { ...guest.volei_events, allow_guests: event.allow_guests } }];
   else {
     response.writeHead(404, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ message: `Unexpected fixture request: ${url.pathname}` }));

@@ -43,6 +43,7 @@ export function GameResponse({
   admission,
   eventDate,
   noticeIssue,
+  allowGuests = true,
 }: {
   eventId: string;
   open: boolean;
@@ -52,6 +53,7 @@ export function GameResponse({
   admission: AdmissionWindow;
   eventDate: string;
   noticeIssue?: string | null;
+  allowGuests?: boolean;
 }) {
   const [profileSaved, setProfileSaved] = useState(false);
   const [guest, setGuest] = useState("");
@@ -67,7 +69,7 @@ export function GameResponse({
   const activeGuest =
     mine?.guest &&
     (mine.guest.status === "confirmado" || mine.guest.status === "espera");
-  const guestMember = useGuestMemberCheck(guest,!!participating && !!approved && !activeGuest && !finished);
+  const guestMember = useGuestMemberCheck(guest,allowGuests && !!participating && !!approved && !activeGuest && !finished);
   function run(action: () => Promise<{ error: string }>, success: string) {
     execute(action, () => dialog.current?.close(), "Atualizando sua participação…", success);
   }
@@ -164,6 +166,7 @@ export function GameResponse({
                     <h3>Seu convidado</h3>
                     <span>1 por membro</span>
                   </div>
+                  {!allowGuests && <p className="game-notice" role="status">Este encontro não autoriza novos convites nem liberações de convidados. Consulte a organização sobre inscrições já registradas.</p>}
                   {activeGuest ? (
                     <div className="game-guest-entry">
                       <div>
@@ -171,7 +174,7 @@ export function GameResponse({
                         <span>
                           {mine.guest!.status === "confirmado"
                             ? "Liberado pelo administrador para jogar"
-                            : "Consta na portaria · aguarda saída de membro e liberação para jogar"}
+                            : allowGuests ? "Consta na portaria · aguarda saída de membro e liberação para jogar" : "Inscrição preservada · convidados desativados neste encontro"}
                         </span>
                         {mine.guest!.status === "espera" && <QueuePosition position={mine.guest!.queuePosition} guest />}
                       </div>
@@ -207,7 +210,7 @@ export function GameResponse({
                         </Button>
                       )}
                     </div>
-                  ) : (
+                  ) : allowGuests ? (
                     <form
                       className="game-form"
                       onSubmit={(e) => {
@@ -262,7 +265,7 @@ export function GameResponse({
                         Solicitar vaga para convidado
                       </Button>
                     </form>
-                  )}
+                  ) : null}
                 </>
               )}
               {participating && (

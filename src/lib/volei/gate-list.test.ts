@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { buildGateList } from "./gate-list";
+import { buildGateList, buildGateWaitingList } from "./gate-list";
 import type { VoleiMember } from "./domain";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -42,11 +42,59 @@ it("a portaria lista membros confirmados e convidados inscritos, separando a lib
   expect(rows[2].waitingForRelease).toBe(false);
 });
 
+it("convidados desativados deixam a espera fora da portaria e preservam quem já foi liberado", () => {
+  const rows = buildGateList([member("Ana")], [{ member_id: "Ana", status: "confirmado" }], [
+    { id: "g1", member_id: "Ana", name: "Liberado", status: "confirmado" },
+    { id: "g2", member_id: "Ana", name: "Aguardando", status: "espera" },
+  ], { allowGuests: false });
+  expect(rows.map(row => row.name)).toEqual(["Ana", "Liberado"]);
+});
+
+it("lista a espera separadamente sem incluir reservas, cadastros bloqueados ou dados privados", () => {
+  const members = [
+    member("Confirmado"),
+    { ...member("Espera"), phone: "privado", birth_date: "2000-01-01" },
+    member("Reserva"),
+    { ...member("Bloqueado"), blocked: true },
+    { ...member("Inativo"), is_active: false },
+    member("Pendente", "pending"),
+  ];
+  const attendance = members.map((person) => ({
+    member_id: person.id,
+    status:
+      person.id === "Confirmado"
+        ? ("confirmado" as const)
+        : person.id === "Reserva"
+          ? ("reservado" as const)
+          : ("espera" as const),
+  }));
+  const rows = buildGateList(members, attendance, []);
+  const waitingRows = buildGateWaitingList(members, attendance);
+  expect(rows.map((row) => row.name)).toEqual(["Confirmado"]);
+  expect(waitingRows.map((row) => row.name)).toEqual(["Espera"]);
+  expect(JSON.stringify(waitingRows)).not.toMatch(/privado|2000-01-01/);
+  const html = renderToStaticMarkup(
+    createElement(GateListTables, { rows, waitingRows }),
+  );
+  expect(html).toContain("Lista de espera — sem vaga confirmada.");
+  expect(html).toContain("Lista de espera · 1");
+  expect(html).toContain("Preenchimento manual · 17");
+  expect(html.indexOf("Preenchimento manual · 17")).toBeLessThan(
+    html.indexOf("Lista de espera · 1"),
+  );
+});
+
 it("imprime membros antes dos convidados, com assinatura, campo livre e checkbox, sem coluna Tipo", () => {
-  const members = [member("Zélia"), ...Array.from({ length: 9 }, (_, index) => member(`Membro ${index + 1}`))];
+  const members = [
+    member("Zélia"),
+    ...Array.from({ length: 9 }, (_, index) => member(`Membro ${index + 1}`)),
+  ];
   const rows = buildGateList(
     members,
-    members.map(person => ({ member_id: person.id, status: "confirmado" as const })),
+    members.map((person) => ({
+      member_id: person.id,
+      status: "confirmado" as const,
+    })),
     [
       { id: "guest", member_id: "Zélia", name: "Ana", status: "espera" },
       { id: "guest-2", member_id: "Membro 1", name: "Bia", status: "espera" },
@@ -57,7 +105,9 @@ it("imprime membros antes dos convidados, com assinatura, campo livre e checkbox
   expect(html).toContain("Membros · 10");
   expect(html).toContain("Convidados · 2");
   expect(html).toContain("Preenchimento manual · 6");
-  expect(html.indexOf("Convidados · 2")).toBeLessThan(html.indexOf("Preenchimento manual · 6"));
+  expect(html.indexOf("Convidados · 2")).toBeLessThan(
+    html.indexOf("Preenchimento manual · 6"),
+  );
   expect(html).toContain("Assinatura");
   expect(html).toContain("Observações");
   expect(html).not.toContain("Tipo / responsável");

@@ -37,6 +37,9 @@ export function admissionForEvent(event: VoleiEvent, member: AdmissionMember | n
   if (event.closed || event.presence_closed_at || event.date < day || now.getTime() > Date.parse(fallback))
     return { ...base, state: "closed", message: "Novas confirmações encerradas. Cancelamentos seguem disponíveis enquanto a chamada não for concluída." };
   if (!member) return { ...base, state: "identify", message: "Entre com seu celular para consultar o horário de abertura das suas inscrições." };
+  const age = ageOn(member.birth_date, event.date);
+  if (event.allow_minors === false && age !== null && age < 18)
+    return { ...base, state: "closed", message: "Este encontro não autoriza confirmações de menores de 18 anos." };
   if (member.birth_date && !hasMinimumParticipantAge(member.birth_date, day))
     return { ...base, state: "review", message: `${minimumAgeMessage} Para corrigir uma data já salva, abra Meu cadastro ou fale com o responsável.` };
   if (!member.birth_date || !member.participation_reviewed_at) return { ...base, closesAt: member.birth_date ? closesAt : fallback, state: "review", message: "Confira seu nascimento e os dados da turma antes de continuar." };

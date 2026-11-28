@@ -37,7 +37,7 @@ export default async function Page({
         <p>
           {guest.status === "confirmado"
             ? "O administrador liberou sua participação no jogo."
-            : guestStandbyNotice}
+            : guest.volei_events?.allow_guests === false ? "Este encontro não autoriza novos convites nem liberações de convidados. Sua inscrição foi preservada; consulte a organização." : guestStandbyNotice}
         </p>
         {guest.member_link ? <p className="game-notice">Você já tem cadastro de membro. Este convite continua no histórico deste jogo. Para atualizar seus dados e confirmar os próximos encontros, <Link className="underline" href="/volei/meu-cadastro">acesse Meu cadastro com seu próprio celular</Link>.</p> : <ProfileForm
           emergency={guest}

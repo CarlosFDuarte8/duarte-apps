@@ -27,6 +27,7 @@ import { ageLabel, ageOn } from "@/lib/volei/profile";
 import { EventLinkSettings } from "./event-link-settings";
 import { VolleyListFilters } from "./list-filters";
 import { matchesName } from "@/lib/volei/list-search";
+import { EventAdmissionSettings } from "./event-admission-settings";
 
 type Status = AttendanceStatus | "limpar";
 
@@ -56,6 +57,8 @@ export function EventManager({
   const { copied, copy } = useCopy();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [search, setSearch] = useState("");
+  const [allowMinors, setAllowMinors] = useState(event.allow_minors !== false);
+  const [allowGuests, setAllowGuests] = useState(event.allow_guests !== false);
   const availableMembers = members.filter(member => member.is_active && member.membership_status === "approved");
   const visibleMembers = availableMembers.filter(member => matchesName(member.name, search));
   const statusOf = new Map(attendance.map((a) => [a.member_id, a.status]));
@@ -109,6 +112,8 @@ export function EventManager({
                 location: f.get("location"),
                 notes: f.get("notes"),
                 closed: f.get("closed") === "on",
+                allow_minors: allowMinors,
+                allow_guests: allowGuests,
                 calendar_enabled: f.get("calendar_enabled") === "on",
                 directions_enabled: f.get("directions_enabled") === "on",
                 directions_url: f.get("directions_url"),
@@ -118,7 +123,7 @@ export function EventManager({
                       `${f.get("registration_deadline")}:00-03:00`,
                     ).toISOString()
                   : null,
-                guests_open_at: f.get("guests_open_at")
+                guests_open_at: !allowGuests ? event.guests_open_at ?? null : f.get("guests_open_at")
                   ? new Date(
                       `${f.get("guests_open_at")}:00-03:00`,
                     ).toISOString()
@@ -154,6 +159,7 @@ export function EventManager({
               <Input
                 type="datetime-local"
                 name="guests_open_at"
+                disabled={pending || !allowGuests}
                 defaultValue={localInput(event.guests_open_at)}
               />
             </label>
@@ -202,6 +208,8 @@ export function EventManager({
             Fechar confirmações deste dia
           </label>
           <EventLinkSettings event={event} pending={pending} />
+          <EventAdmissionSettings allowMinors={allowMinors} onMinorsChange={setAllowMinors} allowGuests={allowGuests} onGuestsChange={setAllowGuests} disabled={pending} />
+          <p className="volley-muted">Esta escolha controla novas confirmações. Presenças já confirmadas são preservadas.</p>
           <div className="vl-actions">
             <Button type="submit" className="sc-btn" disabled={pending}>
               Salvar detalhes

@@ -147,10 +147,10 @@ export function GameRoster({
         <div className="game-notice is-warning">
           <VolleyIcon name="users" />
           <p>
-            {guestStandbyNotice}{" "}
+            {game.event.allow_guests === false ? "Este encontro não autoriza novos convites nem liberações de convidados. As inscrições já registradas são exibidas para acompanhamento." : <>{guestStandbyNotice}{" "}
             {game.event.guests_open_at
               ? `A liberação só pode ocorrer a partir de ${new Date(game.event.guests_open_at).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}, após uma saída registrada.`
-              : "O administrador registra a saída do membro antes de liberar o convidado."}
+              : "O administrador registra a saída do membro antes de liberar o convidado."}</>}
           </p>
         </div>
       )}
@@ -181,7 +181,7 @@ export function GameRoster({
                     <strong>{person.name}</strong>
                     <small>
                       {person.departed ? "Saiu da quadra" : person.guest
-                        ? person.released ? "Convidado · liberado para jogar" : "Convidado · aguarda saída de membro e liberação"
+                        ? person.released ? "Convidado · liberado para jogar" : game.event.allow_guests === false ? "Convidado · liberação desativada" : "Convidado · aguarda saída de membro e liberação"
                         : tab === "confirmed"
                           ? person.student
                             ? "Aluno confirmado"

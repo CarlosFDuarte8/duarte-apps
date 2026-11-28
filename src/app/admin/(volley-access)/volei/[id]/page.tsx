@@ -65,15 +65,16 @@ export default async function Page({
       />
       {access.owner && <Button asChild variant="outline"><Link href={`/admin/volei/avisos?jogo=${id}#conferencia`}>Avisos e conferência de responsáveis deste jogo</Link></Button>}
       {canAccess(access,"attendance.manage") && <AdminParticipantForm
+        key={`${id}:${found.event.allow_guests !== false}`}
         eventId={id}
         members={availableMembers.map(({ id, name, phone }) => ({ id, name, phone }))}
         finalized={!!found.event.presence_closed_at}
         sponsors={sponsors}
         allowNewMembers={access.owner}
-        allowGuests={canAccess(access,"guests.manage")}
+        allowGuests={canAccess(access,"guests.manage") && found.event.allow_guests !== false}
       />}
-      {!canAccess(access,"attendance.manage") && canAccess(access,"guests.manage") && <AdminGuestForm eventId={id} finalized={!!found.event.presence_closed_at} sponsors={sponsors} />}
-      {canAccess(access,"guests.manage") && <GuestReleasePanel eventId={id} finalized={!!found.event.presence_closed_at} canManageCourt={canAccess(access,"court.manage")} guests={found.guests.filter(guest => ["confirmado", "espera"].includes(guest.status)).map(guest => ({ id: guest.id, memberId: guest.member_id, name: guest.name, status: guest.status, responsible: members.find(member => member.id === guest.member_id)?.name ?? "Responsável" }))} />}
+      {!canAccess(access,"attendance.manage") && canAccess(access,"guests.manage") && <AdminGuestForm eventId={id} finalized={!!found.event.presence_closed_at} sponsors={sponsors} allowed={found.event.allow_guests !== false} />}
+      {canAccess(access,"guests.manage") && <GuestReleasePanel eventId={id} finalized={!!found.event.presence_closed_at} allowed={found.event.allow_guests !== false} canManageCourt={canAccess(access,"court.manage")} guests={found.guests.filter(guest => ["confirmado", "espera"].includes(guest.status)).map(guest => ({ id: guest.id, memberId: guest.member_id, name: guest.name, status: guest.status, responsible: members.find(member => member.id === guest.member_id)?.name ?? "Responsável" }))} />}
       {access.owner ? <EventManager
         event={found.event}
         members={members}

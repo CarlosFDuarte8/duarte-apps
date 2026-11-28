@@ -38,6 +38,8 @@ export type VoleiMember = {
 };
 
 export type VoleiEvent = {
+  allow_minors?: boolean;
+  allow_guests?: boolean;
   max_teams?: 3 | 4;
   id: string;
   date: string;
@@ -67,18 +69,33 @@ export function eventFreeSlots(
 export const monthPattern = /^20\d{2}-(0[1-9]|1[0-2])$/;
 export const datePattern = /^20\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
-export const eventSchema = z.object({
-  max_teams: z.union([z.literal(3), z.literal(4)]).default(3),
-  dates: z.array(z.string().regex(datePattern)).min(1).max(31),
-  title: z.string().trim().min(1).max(100),
-  start_time: z.string().trim().max(20),
-  location: z.string().trim().max(120),
-  notes: z.string().trim().max(500),
-  registration_time: z
-    .string()
-    .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
-    .default("18:00"),
-});
+export const eventSchema = z
+  .object({
+    allow_minors: z.boolean().default(true),
+    allow_guests: z.boolean().default(true),
+    preconfirmed_member_ids: z
+      .array(z.uuid())
+      .max(24)
+      .default([])
+      .transform((ids) => [...new Set(ids)]),
+    max_teams: z.union([z.literal(3), z.literal(4)]).default(3),
+    dates: z.array(z.string().regex(datePattern)).min(1).max(31),
+    title: z.string().trim().min(1).max(100),
+    start_time: z.string().trim().max(20),
+    location: z.string().trim().max(120),
+    notes: z.string().trim().max(500),
+    registration_time: z
+      .string()
+      .regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
+      .default("18:00"),
+  })
+  .refine(
+    (input) => input.preconfirmed_member_ids.length <= input.max_teams * 6,
+    {
+      message: "A seleção de membros excede a capacidade do encontro.",
+      path: ["preconfirmed_member_ids"],
+    },
+  );
 
 export const memberNameSchema = z
   .string()
@@ -158,12 +175,16 @@ export function isEventOpen(event: VoleiEvent, now = today()) {
 export function buildWhatsAppText(
   event: VoleiEvent,
   names: string[],
-  guests: { name: string; responsible: string; waitingForRelease?: boolean }[] = [],
+  guests: {
+    name: string;
+    responsible: string;
+    waitingForRelease?: boolean;
+  }[] = [],
 ) {
   const sorted = [...names].sort((a, b) => a.localeCompare(b, "pt-BR"));
-  const sortedGuests = [...guests].sort((a, b) =>
-    a.name.localeCompare(b.name, "pt-BR"),
-  );
+  const sortedGuests = guests
+    .filter((guest) => event.allow_guests !== false || !guest.waitingForRelease)
+    .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
   const details = [
     event.start_time && `Horário: ${event.start_time}`,
     event.location && `Local: ${event.location}`,
@@ -195,7 +216,9 @@ export function buildWhatsAppText(
     "",
     "Os membros confirmados têm sua vaga garantida. Membros que ficaram na lista de espera podem comparecer, mas devem aguardar uma vaga e a liberação da organização para jogar.",
     "",
-    "*Convidados só poderão jogar após a saída de um membro e a autorização da organização.* Havendo membros na espera, eles têm prioridade.",
+    event.allow_guests === false
+      ? "*Este encontro não autoriza novos convites nem liberações de convidados.* Consulte a organização sobre inscrições já registradas."
+      : "*Convidados só poderão jogar após a saída de um membro e a autorização da organização.* Havendo membros na espera, eles têm prioridade.",
     "",
     "Pedimos que todos respeitem essa ordem e aguardem a orientação da organização antes de entrar na quadra. 🏐",
   ].join("\n");
