@@ -14,6 +14,9 @@
   --v-focus-width: 3px;
   --v-focus-offset: 3px;
   --v-brand-size: 52px;
+  --v-spinner-size: 160px;
+  --v-spinner-small: 72px;
+  --v-spinner-icon: 40px;
   --v-mobile-hero-padding: 18px;
   --v-mobile-metric-height: 90px;
   --v-control-radius: 12px;

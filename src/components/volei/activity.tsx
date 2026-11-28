@@ -9,7 +9,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LoaderCircle, CheckCircle2, CircleAlert, X } from "lucide-react";
+import { CheckCircle2, CircleAlert, X } from "lucide-react";
+import { VolleySpinner } from "./spinner";
 import "./activity.css";
 type Activity = {
   id: string;
@@ -59,7 +60,7 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
           aria-live={activity.kind === "error" ? "assertive" : "polite"}
         >
           {activity.kind === "loading" ? (
-            <LoaderCircle className="volley-spin" aria-hidden="true" />
+            <VolleySpinner size="icon" />
           ) : activity.kind === "success" ? (
             <CheckCircle2 aria-hidden="true" />
           ) : (
@@ -108,7 +109,7 @@ export function LoadingStatus({
       aria-live="polite"
       aria-busy="true"
     >
-      <LoaderCircle className="volley-spin" aria-hidden="true" />
+      <VolleySpinner size="small" />
       <div>
         <strong>{message}</strong>
         <p>Aguarde um instante.</p>
