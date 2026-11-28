@@ -165,12 +165,29 @@ createServer((request, response) => {
     readBody(request,input => {
       if(input.failNext) { memberListFailNext=true; json({}); return; }
       memberListScenario = !input.reset; memberListFailNext=false; memberLevelWrites=[];
-      memberListRows.forEach((row,index)=>Object.assign(row,structuredClone(originalMemberListRows[index])));
+      memberListRows.splice(0,memberListRows.length,...structuredClone(originalMemberListRows));
+      if(input.layout) {
+        memberListRows.push(...Array.from({ length: 41 },(_,index)=>({ ...structuredClone(originalMember),
+          id: `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12,"0")}`,
+          name: `Membro de Teste ${String(index+1).padStart(2,"0")}`,
+          birth_date: index%3===0 ? null : "2000-02-01",skill_level: index%5+1,is_core: index%4===0,
+        })));
+        memberListRows[0].name="Ana Maria de Albuquerque e Silva Nome Extenso para Conferir o Layout";
+        memberListRows[0].birth_date="2010-02-01";
+        memberListRows[1].birth_date=null;
+        memberListRows[2].birth_date="2099-01-01";
+        memberListRows[3].birth_date="2026-02-30";
+        memberListRows[3].membership_status="pending";
+      }
       if(input.pendingSkills) { memberListRows.forEach(row=>{ row.skill_level=null; }); memberListRows[3].is_active=false; }
       json({});
     }); return;
   }
   if (memberListScenario && url.pathname === "/rest/v1/volei_members") {
+    if(request.method === "POST") { readBody(request,input=>{
+      const created={ ...structuredClone(originalMember),...input,id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb" };
+      memberListRows.push(created); memberLevelWrites.push({ operation: "create",...input }); json([created]);
+    }); return; }
     if(request.method === "PATCH") { readBody(request,input=>{
       if(memberListFailNext) { memberListFailNext=false; json({ code: "P0001",message: "Falha simulada" },400); return; }
       const row=memberListRows.find(row=>`eq.${row.id}`===url.searchParams.get("id"));

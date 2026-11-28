@@ -18,8 +18,7 @@ for (const [width,theme] of [[320,"dark"],[1440,"light"]] as const) {
     const sortBox = await panel.getByLabel("Ordenar por",{ exact: true }).boundingBox();
     const filterBox = await trigger.boundingBox();
     expect(filterBox!.height).toBe(sortBox!.height);
-    if (width <= 380) expect(filterBox!.y).toBeGreaterThanOrEqual(sortBox!.y+sortBox!.height);
-    else expect(Math.abs(sortBox!.y+sortBox!.height-filterBox!.y-filterBox!.height)).toBeLessThan(2);
+    expect(Math.abs(sortBox!.y+sortBox!.height-filterBox!.y-filterBox!.height)).toBeLessThan(2);
     await trigger.click();
     const sheet = page.getByRole("dialog",{ name: "Filtrar membros",exact: true });
     await expect(sheet).toBeVisible();
@@ -37,10 +36,10 @@ for (const [width,theme] of [[320,"dark"],[1440,"light"]] as const) {
     await sheet.getByLabel("Situação da turma",{ exact: true }).selectOption("validated");
     await sheet.getByRole("button",{ name: "Aplicar filtros",exact: true }).click();
     await expect(panel.getByRole("status")).toHaveText("1 de 4 membros");
-    const edit = panel.getByRole("link",{ name: "Editar Ana Turma Validada",exact: true });
-    await expect(edit).toHaveText("");
-    const editBox = await edit.boundingBox(); expect(editBox!.width).toBe(44); expect(editBox!.height).toBe(44);
-    await edit.hover(); await expect(page.getByRole("tooltip")).toContainText("Editar");
+    const actions = panel.getByRole("button",{ name: "Ações de Ana Turma Validada",exact: true });
+    const actionBox = await actions.boundingBox(); expect(actionBox!.width).toBe(44); expect(actionBox!.height).toBe(44);
+    await actions.focus(); await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem",{ name: "Editar Ana Turma Validada",exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await trigger.click(); await sheet.getByLabel("Dia de aula",{ exact: true }).selectOption("3");
     await sheet.getByRole("button",{ name: "Fechar filtros",exact: true }).click();
@@ -50,7 +49,8 @@ for (const [width,theme] of [[320,"dark"],[1440,"light"]] as const) {
     await sheet.getByRole("button",{ name: "Aplicar filtros",exact: true }).click();
     await expect(panel.getByRole("status")).toHaveText("4 de 4 membros");
     await panel.getByLabel("Ordenar por",{ exact: true }).selectOption("name:desc");
-    await expect(panel.getByRole("rowgroup").last().getByRole("row").first()).toContainText("Daniel Sem Turma");
+    if(width < 768) await expect(panel.getByRole("list",{ name: "Membros nesta página" }).getByRole("listitem").first()).toContainText("Daniel Sem Turma");
+    else await expect(panel.getByRole("rowgroup").last().getByRole("row").first()).toContainText("Daniel Sem Turma");
     await page.getByLabel("Buscar membro",{ exact: true }).fill("carla");
     await expect(panel.getByRole("status")).toHaveText("1 de 4 membros");
     await panel.getByRole("button",{ name: "Limpar filtros",exact: true }).click();

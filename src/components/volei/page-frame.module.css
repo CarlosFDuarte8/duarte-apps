@@ -166,6 +166,20 @@
 
 .heroCopy { min-width: 0; width: 100%; }
 .heroActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+.page .hero[data-density="directory"] { min-height: var(--v-directory-hero-height); padding: 12px 24px; border-radius: var(--v-card-radius); }
+.page .hero[data-density="directory"] .heroTitle { margin: 2px 0 4px; max-width: 75%; font-size: var(--v-directory-hero-title); }
+.hero[data-density="directory"] .eyebrow { font-size: var(--v-text-small); letter-spacing: 0; }
+.hero[data-density="directory"] .heroDescription { margin: 0; max-width: 75%; font-size: var(--v-text-body); }
+.hero[data-density="directory"] .heroActions { margin-top: 12px; gap: var(--v-field-gap); }
+@media (max-width: 767px) {
+  .page .hero[data-density="directory"] { padding: var(--v-directory-padding); }
+  .page .hero[data-density="directory"] .heroTitle { max-width: 100%; }
+  .hero[data-density="directory"]::before { opacity: 0.4; width: 62%; mask-image: linear-gradient(90deg, transparent, #000); }
+  .hero[data-density="directory"] .heroDescription { max-width: 100%; font-size: var(--v-text-small); }
+  .hero[data-density="directory"] .heroActions { flex-wrap: nowrap; margin-top: var(--v-field-gap); }
+  .hero[data-density="directory"] .heroActions > :global([data-slot="button"]) { flex: 1; min-width: 0; font-size: var(--v-text-small); padding-inline: 8px; }
+  .hero[data-density="directory"] .heroActions svg { flex-shrink: 0; }
+}
 .withAside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(200px, 0.45fr); gap: 28px; }
 .page .withAside .heroTitle, .withAside .heroDescription { max-width: 100%; }
 .heroAside { padding: 20px; border: 1px solid #ffffff30; border-radius: 16px; background: #082e53d9; }

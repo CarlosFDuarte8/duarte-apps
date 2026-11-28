@@ -84,6 +84,7 @@ export function VoleiShell({
     <ActivityProvider>
       <div
         data-ui="quadra"
+        data-members-directory={admin && access.owner && path === "/admin/volei/membros" || undefined}
         className={`volley-app${admin ? "" : " volley-public"}${collapsed ? " volley-sidebar-collapsed" : ""}`}
       >
         <a href="#volley-main" className="volley-skip-link">Pular para o conteúdo</a>
@@ -218,7 +219,7 @@ export function VoleiShell({
               <span className="volley-tag">● Vôlei</span>
               {admin && (
                 <form action={logout} className="volley-mobile-logout">
-                  <button type="submit">Sair</button>
+                  <button type="submit">{admin && access.owner && path === "/admin/volei/membros" && <LogOut aria-hidden="true" />}Sair</button>
                 </form>
               )}
             </div>

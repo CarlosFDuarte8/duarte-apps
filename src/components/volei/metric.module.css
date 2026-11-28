@@ -31,6 +31,19 @@
 :global(.volley-app[data-ui="quadra"]) .metric[aria-pressed="true"] { border-color: var(--vm-accent); background: var(--vm-subtle); }
 .metric:is(button, a) { cursor: pointer; }
 .metric:is(button, a):hover { border-color: var(--vm-accent); }
+.grid[data-density="compact"][data-columns] { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--v-directory-gap); }
+:global(.volley-app[data-ui="quadra"]) .metric[data-density="compact"] { display: grid; grid-template-columns: 40px minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; column-gap: 12px; min-height: var(--v-directory-metric-height); padding: 12px 20px; border-radius: var(--v-directory-radius); }
+.metric[data-density="compact"]::after { display: none; }
+.metric[data-density="compact"] > div { display: contents; }
+.metric[data-density="compact"] i { grid-column: 1; grid-row: 1 / 3; align-self: center; background: var(--vm-subtle); color: var(--vm-accent); }
+.metric[data-density="compact"]:global(.vx-stat-green) i { background: var(--vm-component-success-surface); color: var(--vm-component-success-ink); }
+.metric[data-density="compact"]:global(.vx-stat-amber) i { background: var(--vm-component-warning-surface); color: var(--vm-component-warning-ink); }
+.metric[data-density="compact"] > div > span { grid-column: 2; grid-row: 1; }
+:global(.volley-app) .metric[data-density="compact"] > strong { grid-column: 2; grid-row: 2; margin: 0; font-size: var(--v-directory-metric-value); }
+@media (max-width: 767px) {
+  .grid[data-density="compact"][data-columns] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  :global(.volley-app[data-ui="quadra"]) .metric[data-density="compact"] { grid-template-columns: 30px minmax(0, 1fr); column-gap: 8px; padding: 8px 12px; }
+}
 :global(:root[data-volley-theme="dark"]) .metric::after { opacity: 0.06; }
 @media (max-width: 700px) { :global(.volley-app) .metric { min-height: 130px; padding: 16px; } .metric i { width: 30px; height: 30px; border-radius: 9px; } .metric svg { width: 18px; height: 18px; } .metric > div { gap: 8px; } .metric > div > span { font-size: 12px; } :global(.volley-app) .metric > strong { font-size: 30px; } }
 @media (max-width: 360px) { .metric > div { gap: 6px; } .metric i { width: 26px; height: 26px; } .metric > div > span { font-size: 11px; } }

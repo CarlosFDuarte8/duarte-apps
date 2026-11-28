@@ -30,6 +30,7 @@ export function VolleyHero({
   underline = false,
   actions,
   aside,
+  density,
 }: {
   id?: string;
   eyebrow?: string;
@@ -40,9 +41,10 @@ export function VolleyHero({
   underline?: boolean;
   actions?: ReactNode;
   aside?: ReactNode;
+  density?: "directory";
 }) {
   return (
-    <section data-slot="volley-hero" data-mobile-compact={mobileCompact || undefined} className={cn(styles.hero, compact && styles.compact, aside && styles.withAside)} aria-labelledby={id}>
+    <section data-slot="volley-hero" data-density={density} data-mobile-compact={mobileCompact || undefined} className={cn(styles.hero, compact && styles.compact, aside && styles.withAside)} aria-labelledby={id}>
       <div className={styles.heroCopy}>
         {eyebrow && <span className={styles.eyebrow}>{eyebrow}</span>}
         <h1 id={id} className={cn(styles.heroTitle, underline && styles.underlined)}>{title}</h1>

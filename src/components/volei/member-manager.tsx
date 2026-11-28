@@ -1,91 +1,47 @@
 "use client";
-import { VolleyMetric, VolleyMetrics } from "./metric";
-import { VolleyCard } from "@/components/volei/page-frame";
 
-
-import { StudentFields } from "./student-fields";
-import { BirthDateField } from "./birth-date-field";
-import { PersonNameInput } from "./person-name-input";
-import { useState } from "react";
-import Link from "next/link";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  Pencil,
-  Plus,
-  Users,
-} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CircleCheck, Hourglass, Plus, Star, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { MemberListControls } from "./member-list-controls";
-import { VolleyIconLink } from "./icon-link";
-import { defaultMemberFilters,selectMembers,memberSortColumns as sortColumns,type MemberFilters,type MemberSortColumn as SortColumn } from "@/lib/volei/member-list";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-  TableCaption,
-} from "@/components/ui/table";
 import { addMember } from "@/app/admin/volei-actions";
-import { displayPhone } from "@/lib/volei/phone";
 import type { VoleiMember } from "@/lib/volei/domain";
-import { WEEKDAY_LABELS } from "@/lib/volei/frequency";
-import { PhoneInput } from "./phone-input";
-import { useRun } from "./use-run";
-import { LinkPending } from "./link-pending";
-import { PersonAvatar } from "./person-avatar";
-import { QuickSkillLevel } from "./quick-skill-level";
+import {
+  defaultMemberFilters,
+  selectMembers,
+  type MemberFilters,
+  type MemberSortColumn,
+} from "@/lib/volei/member-list";
+import { paginate } from "@/lib/volei/pagination";
+import { BirthDateField } from "./birth-date-field";
+import { MemberListControls } from "./member-list-controls";
+import { MemberListViews } from "./member-list-views";
+import { VolleyMetric, VolleyMetrics } from "./metric";
+import { VolleyCard } from "./page-frame";
+import { VolleyPagination } from "./pagination";
 import { PendingSkillLevels } from "./pending-skill-levels";
-import { ageLabel, ageOn, hasMinimumParticipantAge } from "@/lib/volei/profile";
+import { PersonNameInput } from "./person-name-input";
+import { PhoneInput } from "./phone-input";
+import { StudentFields } from "./student-fields";
+import { useRun } from "./use-run";
 import "./management.css";
 import "./volei.css";
 import "./members.css";
+import styles from "./member-directory.module.css";
 
-function MemberStatus({ member }: { member: VoleiMember }) {
-  return (
-    <span className="vm-member-statuses">
-      {member.birth_date && !hasMinimumParticipantAge(member.birth_date) && <Badge variant="destructive">Nascimento: conferir idade mínima</Badge>}
-      {member.membership_status === "pending" ? (
-        <Badge variant="outline" className="vm-status-pending">
-          Aprovação pendente
-        </Badge>
-      ) : member.membership_status === "rejected" ? (
-        <Badge variant="outline">Não aprovado</Badge>
-      ) : (
-        <Badge variant="secondary">
-          {member.is_active ? "Ativo" : "Inativo"}
-        </Badge>
-      )}
-      {(member.membership_status ?? "approved") !== "approved" &&
-        !member.is_active && <Badge variant="outline">Inativo</Badge>}
-      {member.requested_student_weekdays != null && (
-        <Badge variant="outline">Aluno: conferir turma{member.requested_student_weekdays.length > 0 && ` · ${member.requested_student_weekdays.map(day => WEEKDAY_LABELS[day]).join(", ")}`}</Badge>
-      )}
-      {!!member.student_weekdays?.length && !member.student_class_time && member.requested_student_weekdays == null && <Badge variant="outline">Aluno: conferir horário</Badge>}
-      {!!member.student_weekdays?.length && (
-        <Badge variant="secondary">
-          Aluno ·{" "}
-          {member.student_weekdays.map((day) => WEEKDAY_LABELS[day]).join(", ")}
-        </Badge>
-      )}
-      {member.blocked && (
-        <Badge variant="destructive" className="vm-status-blocked">
-          Bloqueado
-        </Badge>
-      )}
-    </span>
-  );
-}
-
-export function MemberManager({ members, initialGroup = "todos" }: { members: VoleiMember[]; initialGroup?: "todos" | "pending" }) {
+export function MemberManager({
+  members,
+  initialGroup = "todos",
+}: {
+  members: VoleiMember[];
+  initialGroup?: "todos" | "pending";
+}) {
   const { run, pending, feedback } = useRun();
   const [creating, setCreating] = useState(false);
-  const [filters, setFilters] = useState<MemberFilters>({ ...defaultMemberFilters, group: initialGroup });
+  const createForm = useRef<HTMLFormElement>(null);
+  const [filters, setFilters] = useState<MemberFilters>({
+    ...defaultMemberFilters,
+    group: initialGroup,
+  });
   const [isStudent, setIsStudent] = useState(false);
   const [studentDays, setStudentDays] = useState<number[]>([]);
   const [classTime, setClassTime] = useState("");
@@ -93,64 +49,149 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
   const [phone, setPhone] = useState("");
   const [birthDate, setBirthDate] = useState("");
   const [search, setSearch] = useState("");
-  const group = filters.group;
-  const setGroup = (value: string) => setFilters(current => ({ ...current,group: value }));
   const [order, setOrder] = useState("asc");
-  const [sortBy, setSortBy] = useState<SortColumn>("name");
-  const filtered = selectMembers(members,filters,search,sortBy,order);
+  const [sortBy, setSortBy] = useState<MemberSortColumn>("name");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const filtered = selectMembers(members, filters, search, sortBy, order);
+  const pagination = paginate(filtered, page, pageSize);
   const pendingCount = members.filter(
-    (m) => m.membership_status === "pending",
+    (member) => member.membership_status === "pending",
   ).length;
-  const hasFilters = !!search.trim() || Object.entries(defaultMemberFilters).some(([key,value]) => filters[key as keyof MemberFilters] !== value);
-  function clearFilters() { setSearch(""); setFilters({ ...defaultMemberFilters }); }
+  const hasFilters =
+    !!search.trim() ||
+    Object.entries(defaultMemberFilters).some(
+      ([key, value]) => filters[key as keyof MemberFilters] !== value,
+    );
+
+  useEffect(() => {
+    if (creating)
+      createForm.current?.scrollIntoView({
+        block: "start",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+  }, [creating]);
+
+  function changeFilters(value: MemberFilters) {
+    setFilters(value);
+    setPage(1);
+  }
+  function changeSearch(value: string) {
+    setSearch(value);
+    setPage(1);
+  }
+  function changeSort(column: MemberSortColumn, direction: string) {
+    setSortBy(column);
+    setOrder(direction);
+    setPage(1);
+  }
+  function clearFilters() {
+    changeSearch("");
+    changeFilters({ ...defaultMemberFilters });
+  }
+  function changePage(value: number) {
+    setPage(value);
+    document
+      .getElementById("vm-members-heading")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+  }
+  const setGroup = (group: string) => changeFilters({ ...filters, group });
 
   return (
-    <>
-      <VolleyMetrics>
-        <VolleyMetric onClick={() => setGroup("todos")} aria-pressed={group === "todos"} value={members.length} label="Todos" />
-        <VolleyMetric onClick={() => setGroup("ativos")} aria-pressed={group === "ativos"} value={
-              members.filter(
-                (m) =>
-                  m.is_active &&
-                  !m.blocked &&
-                  (m.membership_status ?? "approved") === "approved",
-              ).length
-            } label="Ativos" />
-        <VolleyMetric onClick={() => setGroup("principal")} aria-pressed={group === "principal"} value={members.filter((m) => m.is_core).length} label="Principais" />
-        <VolleyMetric tone={pendingCount ? "amber" : "blue"} onClick={() => setGroup(group === "pending" ? "todos" : "pending")} aria-pressed={group === "pending"} value={pendingCount} label="Pendentes" />
+    <div className={styles.directory}>
+      <VolleyMetrics density="compact">
+        <VolleyMetric
+          density="compact"
+          icon={<Users />}
+          onClick={() => setGroup("todos")}
+          aria-pressed={filters.group === "todos"}
+          value={members.length}
+          label="Todos"
+        />
+        <VolleyMetric
+          density="compact"
+          tone="green"
+          icon={<CircleCheck />}
+          onClick={() => setGroup("ativos")}
+          aria-pressed={filters.group === "ativos"}
+          value={
+            members.filter(
+              (member) =>
+                member.is_active &&
+                !member.blocked &&
+                (member.membership_status ?? "approved") === "approved",
+            ).length
+          }
+          label="Ativos"
+        />
+        <VolleyMetric
+          density="compact"
+          icon={<Star />}
+          onClick={() => setGroup("principal")}
+          aria-pressed={filters.group === "principal"}
+          value={members.filter((member) => member.is_core).length}
+          label="Principais"
+        />
+        <VolleyMetric
+          density="compact"
+          tone={pendingCount ? "amber" : "blue"}
+          icon={<Hourglass />}
+          onClick={() =>
+            setGroup(filters.group === "pending" ? "todos" : "pending")
+          }
+          aria-pressed={filters.group === "pending"}
+          value={pendingCount}
+          label="Pendentes"
+        />
       </VolleyMetrics>
 
-      <VolleyCard as="section"
-        className="vm-members-panel"
+      <VolleyCard
+        as="section"
+        className={styles.panel}
         aria-labelledby="vm-members-heading"
       >
-        <header className="vm-section-head vm-members-toolbar">
+        <header className={styles.header}>
           <div>
             <h2 id="vm-members-heading">Lista de membros</h2>
-            <p>Contatos e preferências do seu grupo, em um só lugar.</p>
+            <p className={styles.description}>
+              Contatos e preferências do seu grupo, em um só lugar.
+            </p>
+            <p className={styles.mobileCount}>
+              {members.length} {members.length === 1 ? "membro" : "membros"}
+            </p>
           </div>
-          <div className="vm-member-toolbar-actions">
+          <div className={styles.headerActions}>
             <PendingSkillLevels members={filtered} />
             <Button
-            type="button"
-            onClick={() => setCreating(!creating)}
-            aria-expanded={creating}
-            aria-controls="vm-create-member"
-          >
-            <Plus aria-hidden="true" />
-            {creating ? "Fechar cadastro" : "Novo membro"}
+              className={styles.desktopCreate}
+              type="button"
+              onClick={() => setCreating(!creating)}
+              aria-expanded={creating}
+              aria-controls="vm-create-member"
+            >
+              <Plus aria-hidden="true" />
+              {creating ? "Fechar cadastro" : "Novo membro"}
             </Button>
           </div>
         </header>
 
         {creating && (
           <form
+            ref={createForm}
             id="vm-create-member"
-            className="vm-create-member"
-            onSubmit={(e) => {
-              e.preventDefault();
+            className={`vm-create-member ${styles.createForm}`}
+            onSubmit={(event) => {
+              event.preventDefault();
               run(
-                () => addMember(name, phone, { isStudent, days: studentDays, classTime }, birthDate),
+                () =>
+                  addMember(
+                    name,
+                    phone,
+                    { isStudent, days: studentDays, classTime },
+                    birthDate,
+                  ),
                 () => {
                   setIsStudent(false);
                   setStudentDays([]);
@@ -163,7 +204,19 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
               );
             }}
           >
-            <h3>Cadastrar membro</h3>
+            <div className={styles.createHeading}>
+              <h3>Cadastrar membro</h3>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Fechar cadastro"
+                disabled={pending}
+                onClick={() => setCreating(false)}
+              >
+                <X aria-hidden="true" />
+              </Button>
+            </div>
             <div className="vm-create-fields">
               <label>
                 Nome completo
@@ -184,7 +237,11 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
                   aria-label="Telefone do novo membro"
                 />
               </label>
-              <BirthDateField value={birthDate} onChange={setBirthDate} disabled={pending} />
+              <BirthDateField
+                value={birthDate}
+                onChange={setBirthDate}
+                disabled={pending}
+              />
               <StudentFields
                 isStudent={isStudent}
                 days={studentDays}
@@ -202,150 +259,69 @@ export function MemberManager({ members, initialGroup = "todos" }: { members: Vo
           </form>
         )}
 
-        <MemberListControls members={members} shown={filtered.length} search={search} onSearch={setSearch} filters={filters} onFilters={setFilters} sortBy={sortBy} order={order} onSort={(column,direction) => { setSortBy(column); setOrder(direction); }} />
-
-        <TooltipProvider delayDuration={250}><Table className="vm-members-table" role="table">
-          <TableCaption className="sr-only">
-            Membros do vôlei, ordenados por{" "}
-            {sortColumns
-              .find((column) => column.key === sortBy)
-              ?.label.toLowerCase()}
-            , em ordem {order === "asc" ? "crescente" : "decrescente"}.
-          </TableCaption>
-          <TableHeader role="rowgroup">
-            <TableRow role="row">
-              {sortColumns.map(({ key, label, heading }) => (
-                <TableHead
-                  key={key}
-                  scope="col"
-                  role="columnheader"
-                  aria-sort={
-                    sortBy !== key
-                      ? "none"
-                      : order === "asc"
-                        ? "ascending"
-                        : "descending"
-                  }
-                >
-                  <button
-                    type="button"
-                    className="vm-name-sort"
-                    onClick={() => {
-                      setSortBy(key);
-                      setOrder(
-                        sortBy === key && order === "asc" ? "desc" : "asc",
-                      );
-                    }}
-                    aria-label={`Ordenar por ${label.toLowerCase()} em ordem ${sortBy === key && order === "asc" ? "decrescente" : "crescente"}`}
-                  >
-                    {heading}
-                    {sortBy !== key ? (
-                      <ArrowUpDown aria-hidden="true" />
-                    ) : order === "asc" ? (
-                      <ArrowDown aria-hidden="true" />
-                    ) : (
-                      <ArrowUp aria-hidden="true" />
-                    )}
-                  </button>
-                </TableHead>
-              ))}
-              <TableHead scope="col" role="columnheader">
-                <span className="sr-only">Ações</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody role="rowgroup">
-            {filtered.map((m) => (
-              <TableRow key={m.id} role="row">
-                <TableCell className="vm-member-name" role="cell">
-                  <div className="vp-member-person">
-                    <PersonAvatar name={m.name} photoUrl={m.photo_url} />
-                    <div>
-                      <Link href={`/admin/volei/membros/${m.id}`}>
-                        {m.name}
-                        <LinkPending />
-                      </Link>
-                      <small
-                        className={`vp-member-age${(ageOn(m.birth_date) ?? 18) < 18 ? " is-minor" : ""}`}
-                      >
-                        {ageLabel(m.birth_date)}
-                      </small>
-                      <div className="vm-member-level"><QuickSkillLevel id={m.id} name={m.name} level={m.skill_level} /></div>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell
-                  data-label="Telefone"
-                  className="vm-member-phone"
-                  role="cell"
-                >
-                  {m.phone ? (
-                    displayPhone(m.phone)
-                  ) : (
-                    <span className="vm-muted">Não informado</span>
-                  )}
-                </TableCell>
-                <TableCell data-label="Situação" role="cell">
-                  <MemberStatus member={m} />
-                </TableCell>
-                <TableCell data-label="Grupo" role="cell">
-                  {m.is_core ? (
-                    <Badge variant="secondary">Principal</Badge>
-                  ) : (
-                    <span className="vm-muted">Regular</span>
-                  )}
-                </TableCell>
-                <TableCell
-                  data-label="Preferências"
-                  className="vm-member-days"
-                  role="cell"
-                >
-                  <span>
-                    {m.preferred_weekdays?.length
-                      ? m.preferred_weekdays
-                          .map((d) => WEEKDAY_LABELS[d])
-                          .join(", ")
-                      : "Sem dias fixos"}
-                  </span>
-                  {!!m.preferred_dates?.length && (
-                    <small>
-                      {m.preferred_dates.length}{" "}
-                      {m.preferred_dates.length === 1
-                        ? "data avulsa"
-                        : "datas avulsas"}
-                    </small>
-                  )}
-                </TableCell>
-                <TableCell className="vm-member-action" role="cell">
-                  <VolleyIconLink href={`/admin/volei/membros/${m.id}`} label={`Editar ${m.name}`} tooltip="Editar"><Pencil aria-hidden="true" /></VolleyIconLink>
-                </TableCell>
-              </TableRow>
-            ))}
-            {filtered.length === 0 && (
-              <TableRow role="row">
-                <TableCell colSpan={6} className="vm-members-empty" role="cell">
-                  <Users aria-hidden="true" />
-                  <h3>
-                    {hasFilters
-                      ? "Nenhum membro encontrado"
-                      : "Seu grupo começa aqui"}
-                  </h3>
-                  <p>
-                    {hasFilters
-                      ? "Tente outro nome ou ajuste os filtros."
-                      : "Cadastre o primeiro membro para organizar o grupo."}
-                  </p>
-                  {hasFilters && (
-                    <Button variant="outline" onClick={clearFilters}>
-                      Limpar filtros
-                    </Button>
-                  )}
-                </TableCell>
-              </TableRow>
+        <MemberListControls
+          members={members}
+          shown={filtered.length}
+          search={search}
+          onSearch={changeSearch}
+          filters={filters}
+          onFilters={changeFilters}
+          sortBy={sortBy}
+          order={order}
+          onSort={changeSort}
+        />
+        {filtered.length ? (
+          <MemberListViews
+            members={pagination.items}
+            sortBy={sortBy}
+            order={order}
+            onSort={changeSort}
+          />
+        ) : (
+          <div className={styles.empty}>
+            <Users aria-hidden="true" />
+            <h3>
+              {hasFilters
+                ? "Nenhum membro encontrado"
+                : "Seu grupo começa aqui"}
+            </h3>
+            <p>
+              {hasFilters
+                ? "Tente outro nome ou ajuste os filtros."
+                : "Cadastre o primeiro membro para organizar o grupo."}
+            </p>
+            {hasFilters && (
+              <Button variant="outline" onClick={clearFilters}>
+                Limpar filtros
+              </Button>
             )}
-          </TableBody>
-        </Table></TooltipProvider>
+          </div>
+        )}
+        <VolleyPagination
+          {...pagination}
+          total={filtered.length}
+          pageSize={pageSize}
+          onPage={changePage}
+          onPageSize={(size) => {
+            setPageSize(size);
+            setPage(1);
+          }}
+        />
       </VolleyCard>
-    </>
+      <Button
+        className={styles.fab}
+        type="button"
+        size="icon"
+        aria-label="Novo membro"
+        aria-expanded={creating}
+        aria-controls="vm-create-member"
+        onClick={() => {
+          setCreating(true);
+          if (creating) createForm.current?.scrollIntoView({ block: "start" });
+        }}
+      >
+        <Plus aria-hidden="true" />
+      </Button>
+    </div>
   );
 }

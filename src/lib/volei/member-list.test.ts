@@ -33,3 +33,8 @@ it("retains accent/phone search, group filters and stable sorting without mutati
   expect(selectMembers(list,{ ...defaultMemberFilters,group: "pending" },"","name","asc")).toHaveLength(0);
   expect(list.map(person => person.id)).toEqual(["2","1"]);
 });
+it("sorts skill levels numerically while keeping unevaluated members last in either direction", () => {
+  const people = [member({ id: "1",skill_level: null }),member({ id: "2",skill_level: 2 }),member({ id: "3",skill_level: 5 })];
+  expect(selectMembers(people,defaultMemberFilters,"","level","asc").map(person => person.id)).toEqual(["2","3","1"]);
+  expect(selectMembers(people,defaultMemberFilters,"","level","desc").map(person => person.id)).toEqual(["3","2","1"]);
+});

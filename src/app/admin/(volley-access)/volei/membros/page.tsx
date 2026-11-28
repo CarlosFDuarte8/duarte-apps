@@ -8,6 +8,8 @@ import { listMembers } from "@/lib/volei/repository";
 import { requireVoleiPermission } from "@/lib/volei/access";
 import { managementMembers } from "@/lib/volei/management-data";
 import { MemberPermissionsTable } from "@/components/volei/member-permissions-table";
+import { CalendarDays, ShieldCheck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ grupo?: string }> }) {
   const { grupo } = await searchParams;
@@ -21,15 +23,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   return (
     <>
       <VolleyPageHeader
+        density="directory"
         eyebrow="Vôlei"
         title="Membros do grupo"
-        description="Consulte os membros e acompanhe os cadastros do grupo. Abra um perfil para editar os dados e as preferências."
+        description="Consulte, cadastre e gerencie os membros do grupo."
         actions={
           <>
-          <Link className="sc-button sc-btn-ghost" href="/admin/volei/acessos">Acessos e perfis</Link>
-          <Link className="sc-button sc-btn-ghost" href="/admin/volei">
-            ← Dias de jogo
-          </Link>
+          <Button asChild variant="outline" size="sm"><Link href="/admin/volei/acessos"><ShieldCheck aria-hidden="true" />Acessos e perfis</Link></Button>
+          <Button asChild variant="outline" size="sm"><Link href="/admin/volei"><CalendarDays aria-hidden="true" />Dias de jogo</Link></Button>
           </>
         }
       />

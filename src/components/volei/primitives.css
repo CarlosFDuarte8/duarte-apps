@@ -70,7 +70,7 @@
   justify-content: center;
   gap: 8px;
   min-height: var(--v-control-height);
-  padding: 11px 16px;
+  padding: var(--v-button-padding-block, 11px) 16px;
   border: 1px solid transparent;
   border-radius: var(--v-control-radius);
   background: var(--v-button-bg, var(--vm-action));
@@ -186,3 +186,25 @@
 .volley-modal .volley-modal-footer { display: flex; flex-direction: row; flex-shrink: 0; justify-content: end; flex-wrap: wrap; gap: var(--v-field-gap); padding: var(--v-card-padding); border-top: 1px solid var(--vm-line); }
 @media(max-width: 480px) { .volley-modal .volley-modal-footer { flex-direction: column-reverse; } .volley-modal-footer > [data-slot="button"] { width: 100%; } }
 @media(max-width: 480px) { .volley-app[data-ui="quadra"] .volley-content .volley-tabs-list > [data-slot="button"] { padding-inline: 4px; font-size: var(--v-text-small); white-space: nowrap; } }
+
+/* Opt-in compact evaluation triggers; touch targets stay 44px on phones. */
+.volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="badge"] { min-height: 30px; height: auto; max-width: 100%; padding: 4px 8px; border-radius: var(--v-control-radius); background: var(--vm-subtle); color: var(--vm-accent) !important; font-size: var(--v-text-small); line-height: 1.4; text-align: left; }
+.volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="badge"] svg { width: 12px; height: 12px; flex-shrink: 0; }
+:root:has(.volley-app) .volley-app[data-members-directory] [data-slot="badge"][data-member-active] { background: var(--vm-component-success-surface); color: var(--vm-component-success-ink); border-color: var(--vm-component-success-line); }
+.volley-app[data-members-directory] [data-slot="badge"] { gap: 4px; font-size: var(--v-text-small); }
+.volley-app[data-members-directory] [data-slot="badge"] svg { width: 13px; height: 13px; flex-shrink: 0; }
+.volley-app.volley-action-menu[data-ui="quadra"] { z-index: 165; display: grid; min-width: 156px; min-height: 0; padding: 4px; border: 1px solid var(--vm-line); border-radius: var(--v-control-radius); background: var(--vm-surface); color: var(--vm-ink); box-shadow: var(--v-card-shadow); font-family: var(--v-font-family); }
+.volley-action-menu [role="menuitem"] { position: relative; display: flex; align-items: center; gap: var(--v-field-gap); min-height: var(--v-control-icon); padding: 8px 12px; border-radius: 8px; color: var(--vm-ink); text-decoration: none; font-size: var(--v-text-body); outline-offset: -3px; }
+.volley-action-menu [role="menuitem"][data-highlighted] { background: var(--vm-subtle); color: var(--vm-accent); }
+.volley-action-menu svg { width: 16px; height: 16px; }
+@media(max-width: 767px) {
+  .volley-app[data-ui="quadra"] .volley-content [data-slot="button"][data-density="badge"] { min-height: var(--v-control-icon); }
+  [data-slot="sheet-content"].volley-filter-sheet[data-mobile-bottom] { inset: auto 0 0; width: 100%; max-width: none; height: min(90dvh, 800px); border-radius: var(--v-card-radius) var(--v-card-radius) 0 0; border-width: 1px 0 0; }
+  .volley-filter-sheet[data-mobile-bottom][data-state] { animation-name: none; }
+}
+@media(max-width: 1024px) {
+  .volley-app[data-members-directory] .volley-top { position: sticky; top: 0; z-index: 60; min-height: 64px; height: auto; padding-block: 6px; }
+  .volley-app[data-members-directory] .volley-mobile-logout button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; background: var(--vm-surface); color: var(--vm-ink) !important; border-color: var(--vm-line); }
+  .volley-app[data-members-directory] .volley-mobile-logout svg { width: 16px; height: 16px; }
+  .volley-app[data-members-directory] [data-slot="volley-page"] { padding-bottom: calc(var(--v-directory-fab-size) + 40px); }
+}

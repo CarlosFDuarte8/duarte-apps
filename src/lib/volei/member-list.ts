@@ -6,6 +6,7 @@ export const memberSortColumns = [
   { key: "name",label: "Nome",heading: "Membro" },{ key: "phone",label: "Telefone",heading: "Telefone" },
   { key: "status",label: "Situação",heading: "Situação" },{ key: "group",label: "Grupo",heading: "Grupo" },
   { key: "preferences",label: "Preferências",heading: "Preferências" },
+  { key: "level",label: "Nível",heading: "Nível" },
 ] as const;
 export type MemberSortColumn = (typeof memberSortColumns)[number]["key"];
 export const memberGroupOptions = [
@@ -63,6 +64,7 @@ function sortValue(member: VoleiMember,column: MemberSortColumn) {
     case "status": return [member.membership_status === "pending" ? "Aprovação pendente" : member.membership_status === "rejected" ? "Não aprovado" : member.is_active ? "Ativo" : "Inativo",member.blocked ? "Bloqueado" : ""].join(" ");
     case "group": return member.is_core ? "Principal" : "Regular";
     case "preferences": return `${member.preferred_weekdays?.length ? member.preferred_weekdays.map(day => WEEKDAY_LABELS[day]).join(", ") : "Sem dias fixos"} ${member.preferred_dates?.length ?? 0}`;
+    case "level": return member.skill_level ? String(member.skill_level) : "";
   }
 }
 export function selectMembers(members: VoleiMember[],filters: MemberFilters,search: string,column: MemberSortColumn,order: string) {

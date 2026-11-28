@@ -24,6 +24,38 @@
   --v-field-gap: 8px;
   --v-page-padding: clamp(24px, 2vw, 34px);
   --v-card-shadow: 0 8px 24px -12px #285c9029;
+  --v-directory-gap: 16px;
+  --v-directory-padding: 20px;
+  --v-directory-radius: 12px;
+  --v-directory-card-padding: 12px;
+  --v-directory-name-size: 14px;
+  --v-directory-avatar: 36px;
+  --v-directory-row-height: 68px;
+  --v-directory-fab-size: 56px;
+  --v-directory-hero-height: 156px;
+  --v-directory-hero-title: 30px;
+  --v-directory-metric-height: 84px;
+  --v-directory-metric-value: 30px;
+}
+
+.volley-app[data-members-directory] {
+  --v-page-gap: var(--v-directory-gap);
+  --v-control-height: 44px;
+  --v-button-padding-block: 10px;
+  --v-page-padding: 24px;
+  --v-card-radius: 16px;
+}
+
+@media (max-width: 767px) {
+  .volley-app[data-members-directory] { --v-page-padding: 12px; --v-title-section: 18px; }
+  :root:has(.volley-app) {
+    --v-directory-padding: 12px;
+    --v-directory-gap: 10px;
+    --v-directory-hero-height: 132px;
+    --v-directory-hero-title: 22px;
+    --v-directory-metric-height: 64px;
+    --v-directory-metric-value: 24px;
+  }
 }
 
 @media (max-width: 640px) {

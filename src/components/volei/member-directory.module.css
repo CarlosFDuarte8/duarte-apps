@@ -1,0 +1,453 @@
+.directory {
+  display: grid;
+  gap: var(--v-directory-gap);
+  min-width: 0;
+}
+:global(.volley-app) .panel {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--v-directory-gap);
+  padding: var(--v-directory-padding);
+}
+.header h2 {
+  margin: 0;
+  font-size: var(--v-title-section);
+  line-height: 1.3;
+  scroll-margin-top: 88px;
+}
+.description {
+  margin: 4px 0 0;
+  color: var(--vm-muted);
+  font-size: var(--v-text-label);
+}
+.mobileCount {
+  display: none;
+}
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: var(--v-field-gap);
+}
+.controls {
+  display: grid;
+  gap: var(--v-field-gap);
+  padding: var(--v-directory-gap) var(--v-directory-padding);
+  border-block: 1px solid var(--vm-line);
+}
+.controlsBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--v-directory-gap);
+  align-items: center;
+}
+.searchField {
+  min-width: 0;
+}
+.sortField {
+  display: grid;
+  grid-template-columns: auto minmax(0, 180px);
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-width: 0;
+}
+.sortField label {
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+  white-space: nowrap;
+}
+.sortField > :last-child {
+  width: 180px;
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--v-field-gap);
+}
+.chips > button {
+  max-width: 100%;
+  text-align: left;
+}
+.results {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-height: 24px;
+}
+.results p {
+  margin: 0;
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.desktop {
+  min-width: 0;
+}
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.table tr {
+  border-color: var(--vm-line);
+}
+.table th,
+.table td {
+  padding: var(--v-field-gap);
+  overflow-wrap: anywhere;
+  border-color: var(--vm-line);
+  color: var(--vm-ink);
+}
+.table th {
+  font-size: var(--v-text-small);
+  background: var(--vm-subtle);
+}
+.table td {
+  height: var(--v-directory-row-height);
+  font-size: var(--v-text-label);
+}
+.table th:nth-child(1) {
+  width: 23%;
+}
+.table th:nth-child(2) {
+  width: 18%;
+}
+.table th:nth-child(3) {
+  width: 14%;
+}
+.table th:nth-child(4) {
+  width: 10%;
+}
+.table th:nth-child(5) {
+  width: 13%;
+}
+.table th:nth-child(6) {
+  width: 16%;
+}
+.table th:nth-child(7) {
+  width: calc(var(--v-control-icon) + 12px);
+}
+.table :is(th, td):first-child {
+  padding-left: var(--v-directory-padding);
+}
+.table :is(th, td):last-child {
+  padding-right: var(--v-directory-gap);
+  text-align: right;
+}
+:global(.volley-app) .sortHeading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: var(--v-control-icon);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--vm-ink) !important;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+}
+.sortHeading svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.person {
+  display: flex;
+  align-items: center;
+  gap: var(--v-field-gap);
+  min-width: 0;
+}
+.person > :last-child {
+  min-width: 0;
+}
+.person :global(.vp-avatar),
+.cardPerson :global(.vp-avatar) {
+  width: var(--v-directory-avatar);
+  height: var(--v-directory-avatar);
+  flex-shrink: 0;
+  font-size: var(--v-text-label);
+}
+:global(.volley-app) .name {
+  position: relative;
+  color: var(--vm-ink);
+  font-size: var(--v-directory-name-size);
+  font-weight: 650;
+  line-height: 1.4;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.age {
+  display: block;
+  margin-top: 3px;
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+  line-height: 1.4;
+}
+.age[data-minor],
+.inlineAge[data-minor] {
+  color: var(--vm-component-warning-ink);
+}
+.phone {
+  font-size: var(--v-text-small);
+  font-variant-numeric: tabular-nums;
+}
+.statuses {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+.statuses :global([data-slot="badge"]) {
+  white-space: normal;
+  line-height: 1.4;
+}
+.preferences {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--vm-muted);
+  font-size: var(--v-text-small);
+}
+.preferences > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.preferences svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.preferences small {
+  font-size: inherit;
+}
+.cards {
+  display: none;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--v-field-gap);
+  padding: var(--v-card-padding);
+  text-align: center;
+}
+.empty > svg {
+  width: 32px;
+  height: 32px;
+  color: var(--vm-muted);
+}
+.empty h3,
+.empty p {
+  margin: 0;
+}
+.empty p {
+  color: var(--vm-muted);
+}
+:global(.volley-app[data-ui="quadra"])
+  .directory
+  :global([data-slot="button"]).fab {
+  display: none;
+}
+.createHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--v-field-gap);
+  margin-bottom: var(--v-directory-gap);
+}
+.createHeading h3 {
+  margin: 0;
+}
+.createForm {
+  scroll-margin-top: 88px;
+}
+@media (min-width: 768px) and (max-width: 1199px) {
+  .controlsBar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 180px) auto;
+    gap: var(--v-field-gap);
+  }
+  .sortField label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sortField {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sortField > :last-child {
+    width: 100%;
+  }
+}
+@media (max-width: 767px) {
+  .header {
+    align-items: start;
+    gap: var(--v-field-gap);
+  }
+  .header h2 {
+    font-size: var(--v-title-section);
+  }
+  .description {
+    display: none;
+  }
+  .mobileCount {
+    display: block;
+    margin: 3px 0 0;
+    color: var(--vm-muted);
+    font-size: var(--v-text-small);
+  }
+  .headerActions {
+    flex-shrink: 0;
+    max-width: 45%;
+  }
+  :global(.volley-app[data-ui="quadra"])
+    .directory
+    .headerActions
+    > :global([data-slot="button"]) {
+    font-size: var(--v-text-small);
+    padding: var(--v-field-gap);
+  }
+  .headerActions > :global([data-slot="button"]) > svg {
+    display: none;
+  }
+  :global(.volley-app[data-ui="quadra"])
+    .directory
+    .headerActions
+    .desktopCreate {
+    display: none;
+  }
+  .controls {
+    border-bottom: 0;
+  }
+  .controlsBar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--v-field-gap);
+  }
+  .searchField {
+    grid-column: 1 / -1;
+  }
+  .sortField > :last-child {
+    width: 100%;
+  }
+  .sortField {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sortField label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .desktop {
+    display: none;
+  }
+  .cards {
+    display: grid;
+    gap: var(--v-field-gap);
+    list-style: none;
+    margin: 0;
+    padding: 0 var(--v-directory-padding) var(--v-directory-gap);
+  }
+  .memberCard {
+    min-width: 0;
+    padding: var(--v-directory-card-padding);
+    border: 1px solid var(--vm-line);
+    border-radius: var(--v-directory-radius);
+    background: var(--vm-surface);
+  }
+  .cardPerson {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--v-field-gap);
+  }
+  .cardIdentity {
+    flex: 1;
+    min-width: 0;
+  }
+  .nameAndAge {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px var(--v-field-gap);
+    margin-bottom: 4px;
+  }
+  .nameAndAge .name {
+    font-size: var(--v-directory-name-size);
+  }
+  .inlineAge {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 4px;
+    color: var(--vm-muted);
+    font-size: var(--v-text-small);
+  }
+  .inlineAge svg {
+    width: 13px;
+    height: 13px;
+  }
+  .cardPerson > :global([data-slot="button"]) {
+    margin: -6px -6px 0 0;
+    flex-shrink: 0;
+  }
+  .cardPhone {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: var(--v-field-gap) 0;
+    color: var(--vm-muted);
+    font-size: var(--v-text-small);
+    font-variant-numeric: tabular-nums;
+  }
+  .cardPhone svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .cardDetails {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .cardDetails .preferences {
+    flex: 1;
+    min-width: 0;
+  }
+  :global(.volley-app[data-ui="quadra"])
+    .directory
+    :global([data-slot="button"]).fab {
+    display: flex;
+    position: fixed;
+    z-index: 55;
+    right: max(20px, env(safe-area-inset-right));
+    bottom: calc(
+      var(--volley-nav-height, 76px) + env(safe-area-inset-bottom, 0px) + 26px
+    );
+    width: var(--v-directory-fab-size);
+    height: var(--v-directory-fab-size);
+    border-radius: 50%;
+    padding: 14px;
+    box-shadow: var(--v-card-shadow);
+  }
+  .fab svg {
+    width: 26px;
+    height: 26px;
+  }
+}
