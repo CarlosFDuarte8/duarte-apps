@@ -1,0 +1,821 @@
+
+.container {
+  --solicitacao-primary: #17677b;
+  --solicitacao-primary-hover: #125365;
+  --solicitacao-border: rgba(128, 128, 128, 0.3);
+  --solicitacao-surface: rgba(128, 128, 128, 0.045);
+
+  width: 100%;
+  max-width: 1000px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* ========================================
+   CONFIGURAÇÕES
+======================================== */
+
+.configuracoes {
+  padding: 24px;
+  margin-bottom: 32px;
+  border: 1px solid var(--solicitacao-border);
+  border-radius: 16px;
+  background: var(--solicitacao-surface);
+}
+
+.cabecalho {
+  margin-bottom: 24px;
+}
+
+.cabecalho h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.cabecalho p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+
+.formulario {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.calendarioContainer,
+.configuracaoHorario {
+  min-width: 0;
+}
+
+.calendarioContainer h2,
+.configuracaoHorario h2 {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.textoAuxiliar {
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.7;
+}
+
+/* ========================================
+   CALENDÁRIO
+======================================== */
+
+.calendario {
+  display: flex;
+  justify-content: center;
+  padding: 16px 8px;
+  border: 1px solid var(--solicitacao-border);
+  border-radius: 12px;
+
+  --rdp-accent-color: var(--solicitacao-primary);
+  --rdp-accent-background-color: rgba(23, 103, 123, 0.15);
+
+  --rdp-day-width: 40px;
+  --rdp-day-height: 40px;
+
+  --rdp-day_button-width: 38px;
+  --rdp-day_button-height: 38px;
+}
+
+.calendario :global(.rdp-root) {
+  width: fit-content;
+  max-width: 100%;
+  color: inherit;
+  font-size: 14px;
+}
+
+.calendario :global(.rdp-month_caption) {
+  font-size: 15px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.calendario :global(.rdp-weekday) {
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: capitalize;
+  opacity: 0.7;
+}
+
+.calendario :global(.rdp-day_button) {
+  padding: 0;
+  margin: 0;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+
+.calendario
+  :global(.rdp-day:not(.rdp-disabled):not(.rdp-selected))
+  :global(.rdp-day_button:hover) {
+  background-color: rgba(128, 128, 128, 0.15);
+}
+
+.calendario :global(.rdp-selected .rdp-day_button) {
+  border-color: var(--solicitacao-primary);
+  background-color: var(--solicitacao-primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.calendario :global(.rdp-today:not(.rdp-selected)) {
+  color: inherit;
+  font-weight: 700;
+}
+
+.calendario :global(.rdp-today:not(.rdp-selected))
+  :global(.rdp-day_button) {
+  border-color: var(--solicitacao-primary);
+  font-weight: 700;
+}
+
+.calendario :global(.rdp-outside) {
+  opacity: 0.35;
+}
+
+.calendario :global(.rdp-disabled) {
+  opacity: 0.3;
+}
+
+.calendario :global(.rdp-button_previous),
+.calendario :global(.rdp-button_next) {
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+.calendario :global(.rdp-button_previous:hover),
+.calendario :global(.rdp-button_next:hover) {
+  background: rgba(128, 128, 128, 0.12);
+}
+
+.calendario :global(.rdp-chevron) {
+  fill: currentColor;
+}
+
+/* Datas que já estão no documento */
+
+.calendario .dataAdicionada {
+  opacity: 1;
+}
+
+.calendario .dataAdicionada :global(.rdp-day_button) {
+  border-color: rgba(22, 163, 74, 0.25);
+  background: rgba(22, 163, 74, 0.12);
+  color: #16a34a;
+  cursor: not-allowed;
+  font-weight: 600;
+}
+
+/* ========================================
+   LEGENDA DO CALENDÁRIO
+======================================== */
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.legenda span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legenda i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legendaSelecionada {
+  background: var(--solicitacao-primary);
+}
+
+.legendaAdicionada {
+  border: 1px solid rgba(22, 163, 74, 0.4);
+  background: rgba(22, 163, 74, 0.2);
+}
+
+.resumoSelecao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+/* ========================================
+   CAMPOS E HORÁRIOS
+======================================== */
+
+.configuracaoHorario {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.configuracaoHorario h2,
+.configuracaoHorario .textoAuxiliar {
+  margin: 0;
+}
+
+.camposHorario {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.campo input {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid var(--solicitacao-border);
+  border-radius: 8px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  transition: border-color 0.15s;
+}
+
+.campo input:focus {
+  border-color: var(--solicitacao-primary);
+  box-shadow: 0 0 0 2px rgba(23, 103, 123, 0.15);
+}
+
+/* ========================================
+   DATAS SELECIONADAS
+======================================== */
+
+.datasSelecionadas {
+  padding: 14px;
+  border: 1px solid var(--solicitacao-border);
+  border-radius: 10px;
+  background: var(--solicitacao-surface);
+}
+
+.rotuloSelecao {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.listaDatas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chipData {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid rgba(23, 103, 123, 0.35);
+  border-radius: 6px;
+  background: rgba(23, 103, 123, 0.12);
+  box-shadow: none;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.chipData span {
+  font-size: 18px;
+  line-height: 1;
+  opacity: 0.65;
+}
+
+.chipData:hover {
+  border-color: var(--solicitacao-primary);
+  background: rgba(23, 103, 123, 0.22);
+}
+
+/* ========================================
+   BOTÕES
+======================================== */
+
+.botaoPrimario,
+.botaoSecundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    opacity 0.15s;
+}
+
+.botaoPrimario {
+  border: 1px solid var(--solicitacao-primary);
+  background: var(--solicitacao-primary);
+  color: #fff;
+}
+
+.botaoPrimario:hover:not(:disabled) {
+  background: var(--solicitacao-primary-hover);
+}
+
+.botaoSecundario {
+  border: 1px solid var(--solicitacao-border);
+  background: transparent;
+  color: inherit;
+}
+
+.botaoSecundario:hover:not(:disabled) {
+  background: rgba(128, 128, 128, 0.1);
+}
+
+.botaoTexto {
+  padding: 4px 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.botaoPrimario:disabled,
+.botaoSecundario:disabled,
+.botaoTexto:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.configuracaoHorario > .botaoPrimario {
+  width: 100%;
+}
+
+.botaoRemover {
+  padding: 5px 8px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  box-shadow: none;
+  color: #dc2626;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.botaoRemover:hover {
+  background: #fef2f2;
+}
+
+/* ========================================
+   RODAPÉ DAS CONFIGURAÇÕES
+======================================== */
+
+.rodapeConfiguracoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 20px;
+  margin-top: 24px;
+  border-top: 1px solid var(--solicitacao-border);
+}
+
+.resumoDocumento {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resumoDocumento strong {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.resumoDocumento span {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.erro {
+  padding: 12px 14px;
+  margin: 16px 0 0;
+  border: 1px solid rgba(220, 38, 38, 0.3);
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.08);
+  color: #ef4444;
+  font-size: 13px;
+}
+
+/* ========================================
+   CABEÇALHO DA PRÉ-VISUALIZAÇÃO
+======================================== */
+
+.cabecalhoPrevia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 auto 16px;
+  max-width: 210mm;
+}
+
+.cabecalhoPrevia h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cabecalhoPrevia span {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* ========================================
+   DOCUMENTO A4
+======================================== */
+
+.documento {
+  width: 210mm;
+  max-width: 100%;
+  min-height: 297mm;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: 20mm;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+
+  font-family: "Times New Roman", Times, serif;
+  font-size: 12pt;
+  line-height: 1.15;
+
+  color-scheme: light;
+}
+
+/* Mantém as cores independentemente do tema global */
+
+.documento h1,
+.documento h2,
+.documento h3,
+.documento p,
+.documento strong,
+.documento th,
+.documento td {
+  color: #111;
+}
+
+.documento h1 {
+  margin: 0 0 28px;
+  font-family: inherit;
+  font-size: 16pt;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-align: center;
+}
+
+.documento h2 {
+  margin: 0 0 12px;
+  font-family: inherit;
+  font-size: 12pt;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+.secao {
+  margin-bottom: 24px;
+}
+
+.secao:last-child {
+  margin-bottom: 0;
+}
+
+.secao p {
+  margin: 4px 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.secao strong {
+  font-weight: 700;
+}
+
+/* ========================================
+   AGRUPAMENTO POR MÊS
+======================================== */
+
+.grupoMes {
+  margin-top: 18px;
+  margin-bottom: 24px;
+}
+
+.grupoMes:last-child {
+  margin-bottom: 0;
+}
+
+.documento .tituloMes {
+  margin: 0 0 10px;
+  font-family: inherit;
+  font-size: 12pt;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+
+/* ========================================
+   TABELAS DO DOCUMENTO
+======================================== */
+
+.tabelaContainer {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tabela {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+  color: #111;
+  font-family: inherit;
+  font-size: 11pt;
+}
+
+.tabela th,
+.tabela td {
+  padding: 5px 8px;
+  border: 1px solid #bdbdbd;
+  background: #fff;
+  color: #111;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.tabela th {
+  background: #f3f4f6;
+  font-weight: 700;
+}
+
+.tabela td:last-child,
+.tabela th:last-child {
+  white-space: nowrap;
+}
+
+.estadoVazio {
+  padding: 24px 16px;
+  border: 1px dashed #d1d5db;
+  border-radius: 8px;
+  background: #fafafa;
+  color: #6b7280;
+  font-size: 11pt;
+  text-align: center;
+}
+
+/* ========================================
+   RESPONSIVIDADE
+======================================== */
+
+@media (max-width: 768px) {
+  .container {
+    padding: 12px;
+  }
+
+  .configuracoes {
+    padding: 16px;
+    border-radius: 12px;
+  }
+
+  .cabecalho h1 {
+    font-size: 20px;
+  }
+
+  .formulario {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .calendario {
+    padding: 12px 4px;
+  }
+
+  .rodapeConfiguracoes {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .acoes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .documento {
+    min-height: auto;
+    padding: 24px 16px;
+    font-size: 10pt;
+  }
+
+  .documento h1 {
+    font-size: 13pt;
+  }
+
+  .documento h2,
+  .documento .tituloMes {
+    font-size: 11pt;
+  }
+
+  .tabela {
+    min-width: 360px;
+    font-size: 9pt;
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 6px;
+  }
+
+  .botaoRemover {
+    padding: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .calendario {
+    --rdp-day-width: 34px;
+    --rdp-day-height: 36px;
+    --rdp-day_button-width: 32px;
+    --rdp-day_button-height: 34px;
+  }
+
+  .calendario :global(.rdp-day_button) {
+    font-size: 12px;
+  }
+
+  .camposHorario {
+    gap: 8px;
+  }
+
+  .campo input {
+    padding: 8px;
+  }
+}
+
+/* ========================================
+   IMPRESSÃO E PDF
+======================================== */
+
+@page {
+  size: A4 portrait;
+  margin: 20mm;
+}
+
+@media print {
+  .configuracoes,
+  .cabecalhoPrevia,
+  .naoImprimir {
+    display: none !important;
+  }
+
+  .container {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #fff;
+  }
+
+  .documento {
+    width: 100%;
+    max-width: none;
+    min-height: auto;
+    margin: 0;
+    padding: 0;
+    border: none;
+    background: #fff;
+    box-shadow: none;
+    color: #000;
+    font-size: 12pt;
+    line-height: 1.15;
+  }
+
+  .documento h1 {
+    font-size: 16pt;
+  }
+
+  .documento h2,
+  .documento .tituloMes {
+    font-size: 12pt;
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  .tabelaContainer {
+    overflow: visible;
+  }
+
+  .tabela {
+    width: 100%;
+    min-width: 0;
+    table-layout: auto;
+    font-size: 11pt;
+  }
+
+  .tabela col {
+    width: auto !important;
+  }
+
+  .tabela col:nth-child(1) {
+    width: 25% !important;
+  }
+
+  .tabela col:nth-child(2) {
+    width: 40% !important;
+  }
+
+  .tabela col:nth-child(3) {
+    width: 35% !important;
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 5px 8px;
+    border-color: #bdbdbd;
+  }
+
+  .tabela thead {
+    display: table-header-group;
+  }
+
+  .tabela tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .tabela th {
+    background: #f3f4f6 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}

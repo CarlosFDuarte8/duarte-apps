@@ -9,17 +9,19 @@ export function SkillLevelForm({
   id,
   guest = false,
   level,
+  embedded = false,
 }: {
   id: string;
   guest?: boolean;
   level?: number | null;
+  embedded?: boolean;
 }) {
   const [value, setValue] = useState(String(level ?? 0));
   const [saved, setSaved] = useState(false);
   const { run, pending, feedback } = useRun();
   return (
     <form
-      className="vl-box"
+      className={embedded ? "volley-form" : "vl-box"}
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
@@ -29,7 +31,7 @@ export function SkillLevelForm({
         );
       }}
     >
-      <h2 className="vm-editor-heading">Nível para equilibrar os times</h2>
+      {!embedded && <h2 className="vm-editor-heading">Nível para equilibrar os times</h2>}
       <p className="vm-hint">
         Avaliação privada, ajustada pelo responsável conforme conhece a pessoa.
         Sem avaliação usa peso intermediário no sorteio.

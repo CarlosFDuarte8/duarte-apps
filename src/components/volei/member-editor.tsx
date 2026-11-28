@@ -1,373 +1,230 @@
 "use client";
-import { VolleyCard } from "@/components/volei/page-frame";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useState, type ReactNode } from "react";
+import { Tabs } from "radix-ui";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { VolleyCard, VolleySectionHeader } from "./page-frame";
 import { MemberStudent } from "./member-student";
 import { MemberPreferences } from "./member-preferences";
-import { PhoneInput } from "./phone-input";
-import { displayPhone } from "@/lib/volei/phone";
+import { MemberContactForm } from "./member-contact-form";
+import {
+  MemberAdminActions,
+  MemberApprovalActions,
+} from "./member-admin-actions";
+import { MemberPoints } from "./member-points";
 import { ProfileForm } from "./profile-form";
 import { SkillLevelForm } from "./skill-level-form";
+import { GuardianReviewForm } from "./guardian-review-form";
 import { PersonAvatar } from "./person-avatar";
 import { saveAdminMemberProfile } from "@/app/admin/volei-profile-actions";
-import { today } from "@/lib/volei/domain";
-import { ageLabel } from "@/lib/volei/profile";
-import { WEEKDAY_LABELS } from "@/lib/volei/frequency";
+import { displayPhone } from "@/lib/volei/phone";
+import { today, type VoleiMember } from "@/lib/volei/domain";
+import { ageLabel, ageOn } from "@/lib/volei/profile";
+import type { GuardianReview } from "@/lib/volei/notices";
+import type { PointLogRow } from "@/lib/volei/repository";
 import "./management.css";
 import "./members.css";
-import {
-  adjustPoints,
-  deleteMember,
-  resetMemberDevice,
-  saveMemberContact,
-  setBlocked,
-  updateMember,
-  reviewMembership,
-} from "@/app/admin/volei-actions";
-import type { VoleiMember } from "@/lib/volei/domain";
-import { formatPersonName } from "@/lib/volei/person-name";
-import { PersonNameInput } from "./person-name-input";
-import type { PointLogRow } from "@/lib/volei/repository";
-import { useRun } from "./use-run";
 import "./volei.css";
-
-const dateTime = new Intl.DateTimeFormat("pt-BR", {
-  dateStyle: "short",
-  timeStyle: "short",
-  timeZone: "America/Sao_Paulo",
-});
+import "./member-editor.css";
 
 export function MemberEditor({
   member,
   log,
+  guests,
+  guestCount = 0,
+  guardianReview,
 }: {
   member: VoleiMember;
   log: PointLogRow[];
+  guests?: ReactNode;
+  guestCount?: number;
+  guardianReview?: GuardianReview;
 }) {
-  const { run, pending, feedback } = useRun();
-  const router = useRouter();
-  const [contactName, setContactName] = useState(formatPersonName(member.name));
-  const [phone, setPhone] = useState(member.phone ?? "");
-  const [contactSaved, setContactSaved] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
-  const [reason, setReason] = useState("");
-  const [delta, setDelta] = useState(1);
-  const [blockReason, setBlockReason] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
-
-  function apply(sign: 1 | -1) {
-    run(
-      () => adjustPoints(member.id, sign * Math.abs(delta), reason),
-      () => setReason(""),
-    );
-  }
-
+  const [tab, setTab] = useState("registration");
+  const minor = (ageOn(member.birth_date) ?? 18) < 18;
   return (
-    <VolleyCard as="article"
-      className={`vl-member${member.blocked ? " vl-blocked" : ""}`}
-    >
-      <header className="vl-row">
-        <PersonAvatar name={member.name} photoUrl={member.photo_url} />
-        <div>
-          <h3>
-            {member.name}
-            {member.is_core && <Badge>Grupo principal</Badge>}
-            {member.membership_status === "pending" && (
-              <Badge variant="outline">Aprovação pendente</Badge>
-            )}
-            {member.membership_status === "rejected" && (
-              <Badge variant="outline">Cadastro não aprovado</Badge>
-            )}
-            {!member.is_active && (
-              <span className="sc-badge sc-badge-muted vl-gap">Inativo</span>
-            )}
-            {member.blocked && (
-              <span className="sc-badge sc-badge-danger vl-gap">Bloqueado</span>
-            )}
-          </h3>
-          {member.blocked && (
-            <p className="vl-reason">Motivo: {member.blocked_reason}</p>
-          )}
-          <p className="vm-member-summary">
-            {ageLabel(member.birth_date)} ·{" "}
-            {member.phone
-              ? displayPhone(member.phone)
-              : "Telefone não informado"}{" "}
-            ·{" "}
-            {member.preferred_weekdays?.length
-              ? member.preferred_weekdays
-                  .map((d) => WEEKDAY_LABELS[d])
-                  .join(", ")
-              : "Sem dias fixos"}
-            {member.preferred_dates?.length
-              ? ` · ${member.preferred_dates.length} datas avulsas`
-              : ""}
-          </p>
-        </div>
-        <strong className="vl-points" aria-label="Pontos">
-          {member.points} pontos manuais
-        </strong>
-      </header>
-      {["pending", "rejected"].includes(
-        member.membership_status ?? "approved",
-      ) && (
-        <div className="vl-actions">
-          <Button
-            disabled={pending}
-            onClick={() => run(() => reviewMembership(member.id, "approved"))}
-          >
-            Aprovar entrada no grupo
-          </Button>
-          <Button
-            variant="destructive"
-            disabled={pending}
-            onClick={() => run(() => reviewMembership(member.id, "rejected"))}
-          >
-            Não aprovar
-          </Button>
-        </div>
-      )}
-      {feedback}
-      <section className="vm-member-editor-sections">
-        <div className="vm-member-detail-body">
-          <div className="vl-actions">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={pending}
-              onClick={() =>
-                run(() =>
-                  updateMember(member.id, {
-                    name: member.name,
-                    is_active: !member.is_active,
-                  }),
-                )
-              }
-            >
-              {member.is_active ? "Desativar" : "Reativar"}
-            </Button>
-          </div>
-
-          <form
-            className="vl-box"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setContactSaved(false);
-              run(
-                () =>
-                  saveMemberContact(member.id, { name: contactName, phone }),
-                () => setContactSaved(true),
-              );
-            }}
-          >
-            <h2 className="vm-editor-heading">Dados do membro</h2>
-            <div className="sc-fields">
-              <label>
-                Nome
-                <PersonNameInput
-                  value={contactName}
-                  onChange={(value) => {
-                    setContactName(value);
-                    setContactSaved(false);
-                  }}
-                  required
-                  maxLength={100}
-                />
-              </label>
-              <label>
-                Celular com DDD
-                <PhoneInput
-                  value={phone}
-                  onChange={(value) => {
-                    setPhone(value);
-                    setContactSaved(false);
-                  }}
-                  maxLength={22}
-                  placeholder="(61) 99999-9999"
-                />
-              </label>
-            </div>
-            <p className="volley-muted">
-              O telefone identifica o membro e não aparece para o grupo.
-              Alterá-lo libera o cadastro para um novo acesso.
+    <div className="member-editor">
+      <VolleyCard
+        as="section"
+        className="volley-form"
+        aria-label="Resumo do membro"
+      >
+        <div className="member-editor-summary">
+          <PersonAvatar name={member.name} photoUrl={member.photo_url} />
+          <div>
+            <h2>{member.name}</h2>
+            <p>
+              {ageLabel(member.birth_date)} ·{" "}
+              {member.phone
+                ? displayPhone(member.phone)
+                : "Telefone não informado"}
             </p>
-            <Button variant="outline" disabled={pending}>
-              {pending ? "Salvando…" : "Salvar contato"}
-            </Button>
-            {contactSaved && (
-              <p className="vm-success" role="status">
-                Contato atualizado.
-              </p>
-            )}
-          </form>
-
-          <section className="vl-box">
-            <h2 className="vm-editor-heading">Foto e nascimento</h2>
-            <ProfileForm
-              birthRequired
-              emergency={member}
-              name={member.name}
-              birthDate={member.birth_date}
-              photoUrl={member.photo_url}
-              maxDate={today()}
-              save={saveAdminMemberProfile.bind(null, member.id)}
-            />
-          </section>
-
-          <MemberStudent
-            key={`${member.id}:${JSON.stringify(member.student_weekdays)}:${JSON.stringify(member.requested_student_weekdays)}`}
-            member={member}
-          />
-          <MemberPreferences member={member} />
-          <SkillLevelForm id={member.id} level={member.skill_level} />
-
-          <fieldset className="vl-box">
-            <legend>Pontos</legend>
-            <div className="vl-inline">
-              <Input
-                type="number"
-                min={1}
-                max={100}
-                value={delta}
-                onChange={(e) => setDelta(Number(e.target.value))}
-                aria-label="Quantidade de pontos"
-              />
-              <Input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Motivo (obrigatório)"
-                maxLength={200}
-                aria-label="Motivo dos pontos"
-              />
-              <Button type="button" disabled={pending} onClick={() => apply(1)}>
-                + Dar
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={pending}
-                onClick={() => apply(-1)}
-              >
-                − Tirar
-              </Button>
+            <div className="member-editor-badges">
+              <Badge variant="outline">
+                {member.membership_status === "pending"
+                  ? "Aprovação pendente"
+                  : member.membership_status === "rejected"
+                    ? "Cadastro não aprovado"
+                    : member.is_active
+                      ? "Ativo"
+                      : "Inativo"}
+              </Badge>
+              {member.is_core && (
+                <Badge variant="secondary">Grupo principal</Badge>
+              )}
+              {member.blocked && <Badge variant="destructive">Bloqueado</Badge>}
             </div>
-            {log.length > 0 && (
-              <details>
-                <summary>Histórico recente</summary>
-                <ul className="vl-log">
-                  {log.map((l) => (
-                    <li key={l.id}>
-                      <strong className={l.delta > 0 ? "vl-pos" : "vl-neg"}>
-                        {l.delta > 0 ? `+${l.delta}` : l.delta}
-                      </strong>{" "}
-                      {l.reason}{" "}
-                      <small>({dateTime.format(new Date(l.created_at))})</small>
-                    </li>
-                  ))}
-                </ul>
-              </details>
-            )}
-          </fieldset>
-
-          <fieldset className="vl-box">
-            <legend>Bloqueio</legend>
-            {member.blocked ? (
-              <Button
-                type="button"
-                disabled={pending}
-                onClick={() => run(() => setBlocked(member.id, false, ""))}
-              >
-                Desbloquear
-              </Button>
-            ) : (
-              <div className="vl-inline">
-                <Input
-                  value={blockReason}
-                  onChange={(e) => setBlockReason(e.target.value)}
-                  placeholder="Motivo do bloqueio (obrigatório)"
-                  maxLength={200}
-                  aria-label="Motivo do bloqueio"
-                />
-                <Button
-                  type="button"
-                  variant="destructive"
-                  disabled={pending}
-                  onClick={() =>
-                    run(
-                      () => setBlocked(member.id, true, blockReason),
-                      () => setBlockReason(""),
-                    )
-                  }
-                >
-                  Bloquear
-                </Button>
-              </div>
-            )}
-          </fieldset>
-
-          <div className="vl-actions">
-            <Button
-              type="button"
-              variant="ghost"
-              disabled={pending}
-              onClick={() =>
-                confirmReset
-                  ? run(
-                      () => resetMemberDevice(member.id),
-                      () => setConfirmReset(false),
-                    )
-                  : setConfirmReset(true)
-              }
-            >
-              {confirmReset
-                ? "Confirmar liberação de acesso"
-                : "Liberar acesso em outro aparelho"}
-            </Button>
-            {confirmReset && (
-              <>
-                <p className="volley-muted">
-                  Confirme a identidade do membro antes de liberar. O próximo
-                  acesso com este telefone poderá gerenciar sua inscrição.
-                </p>
-                <Button
-                  variant="outline"
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                >
-                  Voltar
-                </Button>
-              </>
-            )}
-            {confirmDelete ? (
-              <Button
-                type="button"
-                variant="destructive"
-                disabled={pending}
-                onClick={() =>
-                  run(
-                    () => deleteMember(member.id),
-                    () => router.replace("/admin/volei/membros"),
-                  )
-                }
-              >
-                Confirmar exclusão
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setConfirmDelete(true)}
-              >
-                Excluir membro
-              </Button>
-            )}
+          </div>
+          <div className="member-editor-points">
+            <strong>{member.points}</strong>
+            <span>pontos manuais</span>
           </div>
         </div>
-      </section>
-    </VolleyCard>
+        {member.blocked && (
+          <p className="game-notice is-warning">
+            Motivo do bloqueio: {member.blocked_reason}
+          </p>
+        )}
+        <MemberApprovalActions member={member} />
+      </VolleyCard>
+      <Tabs.Root value={tab} onValueChange={setTab} className="volley-tabs">
+        <Tabs.List
+          aria-label="Seções do cadastro do membro"
+          className="volley-tabs-list"
+        >
+          <Tabs.Trigger value="registration" asChild>
+            <Button type="button" variant="ghost">
+              Cadastro
+            </Button>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="participation" asChild>
+            <Button type="button" variant="ghost">
+              Participação
+            </Button>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="history" asChild>
+            <Button type="button" variant="ghost">
+              Histórico
+            </Button>
+          </Tabs.Trigger>
+        </Tabs.List>
+        <p className="member-editor-save-hint">
+          Cada seção tem seu próprio botão de salvar. Você pode alternar as abas
+          mantendo os dados que está preenchendo.
+        </p>
+        <Tabs.Content
+          value="registration"
+          forceMount
+          hidden={tab !== "registration"}
+          className="volley-tab-content"
+        >
+          <div className="member-editor-columns">
+            <div className="volley-form">
+              <VolleyCard as="section" className="volley-form">
+                <VolleySectionHeader
+                  title="Contato do membro"
+                  description="Nome e celular utilizados na identificação do cadastro."
+                />
+                <MemberContactForm member={member} />
+              </VolleyCard>
+              {minor && (
+                <VolleyCard as="section" className="volley-form">
+                  <VolleySectionHeader
+                    title="Responsável e declaração"
+                    description="Conferência privada. A exigência para novas inscrições é definida na Central de avisos."
+                  />
+                  <GuardianReviewForm
+                    key={`${member.id}:${member.birth_date}`}
+                    memberId={member.id}
+                    initial={guardianReview}
+                  />
+                </VolleyCard>
+              )}
+              <VolleyCard as="section" className="volley-form">
+                <VolleySectionHeader
+                  title="Administração do cadastro"
+                  description="Controle a situação e o acesso do membro."
+                />
+                <MemberAdminActions member={member} />
+              </VolleyCard>
+            </div>
+            <VolleyCard as="section" className="volley-form">
+              <VolleySectionHeader
+                title="Foto, nascimento e emergência"
+                description="Dados privados para identificação e contato quando necessário."
+              />
+              <ProfileForm
+                birthRequired
+                emergency={member}
+                name={member.name}
+                birthDate={member.birth_date}
+                photoUrl={member.photo_url}
+                maxDate={today()}
+                save={saveAdminMemberProfile.bind(null, member.id)}
+              />
+            </VolleyCard>
+          </div>
+        </Tabs.Content>
+        <Tabs.Content
+          value="participation"
+          forceMount
+          hidden={tab !== "participation"}
+          className="volley-tab-content"
+        >
+          <div className="member-editor-columns">
+            <div className="volley-form">
+              <VolleyCard as="section" className="volley-form">
+                <VolleySectionHeader
+                  title="Aluno e turma"
+                  description="Confira os dias e o horário de aula antes de validar a turma."
+                />
+                <MemberStudent
+                  key={`${member.id}:${JSON.stringify(member.student_weekdays)}:${JSON.stringify(member.requested_student_weekdays)}:${member.student_class_time}:${member.requested_student_class_time}`}
+                  member={member}
+                  embedded
+                />
+              </VolleyCard>
+              <VolleyCard as="section" className="volley-form">
+                <VolleySectionHeader title="Nível para equilibrar os times" />
+                <SkillLevelForm
+                  id={member.id}
+                  level={member.skill_level}
+                  embedded
+                />
+              </VolleyCard>
+            </div>
+            <VolleyCard as="section" className="volley-form">
+              <VolleySectionHeader
+                title="Grupo e preferências"
+                description="Organize os dias preferidos e as exceções da agenda deste membro."
+              />
+              <MemberPreferences member={member} embedded />
+            </VolleyCard>
+          </div>
+        </Tabs.Content>
+        <Tabs.Content
+          value="history"
+          forceMount
+          hidden={tab !== "history"}
+          className="volley-tab-content"
+        >
+          <div className="volley-form">
+            <MemberPoints
+              memberId={member.id}
+              points={member.points}
+              log={log}
+            />
+            <VolleyCard as="section" className="volley-form">
+              <VolleySectionHeader
+                title="Convidados deste membro"
+                description={`${guestCount} ${guestCount === 1 ? "cadastro vinculado" : "cadastros vinculados"} ao membro.`}
+              />
+              {guests}
+            </VolleyCard>
+          </div>
+        </Tabs.Content>
+      </Tabs.Root>
+    </div>
   );
 }

@@ -52,6 +52,12 @@ let notices = [];
 let noticeRead = false;
 let guardianReview = { guardian_presented: false,declaration_received: false };
 let memberListScenario = false;
+let memberEditorScenario = false;
+let editorDeleted = false;
+let editorFailNext = false;
+let editorWrites = [];
+let editorPointLog = [];
+let editorGuardian = { guardian_presented: false,declaration_received: false };
 const memberListRows = [
   { ...originalMember,name: "Ana Turma Validada",student_weekdays: [2],student_class_time: "18:00",preferred_weekdays: [3] },
   { ...originalMember,id: "66666666-6666-4666-8666-666666666666",name: "Bruno Turma Quarta",phone: "+5561999992222",student_weekdays: [3],student_class_time: "17:00",preferred_weekdays: [2] },
@@ -77,6 +83,38 @@ createServer((request, response) => {
   function json(data, status=200) {
     response.writeHead(status,{ "Content-Type": "application/json","Content-Range": Array.isArray(data) ? `0-${Math.max(0,data.length-1)}/${data.length}` : "*/*" });
     response.end(JSON.stringify(data));
+  }
+  if (url.pathname === "/__test__/member-editor") {
+    if (request.method === "GET") { json({ member,writes: editorWrites,log: editorPointLog,guardian: editorGuardian }); return; }
+    readBody(request,input => {
+      if (input.failNext) { editorFailNext = true; json({}); return; }
+      memberEditorScenario = !input.reset; editorDeleted = false; editorFailNext = false; editorWrites = [];
+      Object.assign(member,structuredClone(originalMember));
+      if (!input.reset) Object.assign(member,{ name: "Ana Teste",birth_date: input.minor ? "2010-01-01" : "1995-01-01",membership_status: input.pending ? "pending" : "approved",is_active: !input.pending,points: 2,requested_student_weekdays: [2],requested_student_class_time: "18:00:00" });
+      editorPointLog = [{ id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",delta: 2,reason: "Ajuste inicial",created_at: `${date}T10:00:00Z` }];
+      editorGuardian = { guardian_presented: false,declaration_received: false }; json({});
+    }); return;
+  }
+  if (memberEditorScenario) {
+    const rpc = url.pathname.replace("/rest/v1/rpc/","");
+    if (url.pathname === "/rest/v1/volei_members" && request.method === "GET") { json(editorDeleted ? [] : [member]); return; }
+    if (url.pathname === "/rest/v1/volei_guardian_reviews") { json([{ member_id: member.id,...editorGuardian }]); return; }
+    if (url.pathname === "/rest/v1/volei_point_log") { json(editorPointLog); return; }
+    const mutation = url.pathname === "/rest/v1/volei_members" && ["PATCH","DELETE"].includes(request.method) || ["volei_adjust_points","volei_save_student_class","volei_save_guardian_review"].includes(rpc);
+    if (mutation) {
+      readBody(request,input => {
+        editorWrites.push({ method: request.method,path: url.pathname,input });
+        if (editorFailNext) { editorFailNext=false; json({ code: "P0001",message: "Falha simulada. Tente novamente." },400); return; }
+        if (rpc === "volei_adjust_points") {
+          member.points+=input.p_delta;
+          editorPointLog.unshift({ id: `${String(editorPointLog.length+1).padStart(8,"0")}-aaaa-4aaa-8aaa-aaaaaaaaaaaa`,delta: input.p_delta,reason: input.p_reason,created_at: new Date().toISOString() });
+        } else if (rpc === "volei_save_student_class") Object.assign(member,{ student_weekdays: input.p_days,student_class_time: input.p_class_time,requested_student_weekdays: null,requested_student_class_time: null });
+        else if (rpc === "volei_save_guardian_review") editorGuardian={ guardian_presented: input.p_guardian,declaration_received: input.p_declaration };
+        else if (request.method === "DELETE") editorDeleted=true;
+        else Object.assign(member,input);
+        json(request.method === "PATCH" ? [member] : null);
+      }); return;
+    }
   }
   if (url.pathname === "/__test__/member-list" && request.method === "POST") { readBody(request,input => { memberListScenario = !input.reset; json({}); }); return; }
   if (memberListScenario && url.pathname === "/rest/v1/volei_members") { json(memberListRows); return; }
@@ -378,7 +416,7 @@ createServer((request, response) => {
   }
   else if (url.pathname === "/rest/v1/volei_attendance") result = event.volei_attendance;
   else if (url.pathname === "/rest/v1/volei_complaints") result = [complaint];
-  else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
+  else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates", "volei_guardian_reviews"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
   else if (url.pathname === "/rest/v1/volei_guests") result = [guest];
   else {
     response.writeHead(404, { "Content-Type": "application/json" });

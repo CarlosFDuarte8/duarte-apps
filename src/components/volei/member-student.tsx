@@ -6,7 +6,7 @@ import { saveStudentDays } from "@/app/admin/volei-actions";
 import { Button } from "@/components/ui/button";
 import { StudentFields } from "./student-fields";
 import { useRun } from "./use-run";
-export function MemberStudent({ member }: { member: VoleiMember }) {
+export function MemberStudent({ member,embedded = false }: { member: VoleiMember; embedded?: boolean }) {
   const request = member.requested_student_weekdays;
   const [days, setDays] = useState(request ?? member.student_weekdays ?? []);
   const [isStudent, setIsStudent] = useState(days.length > 0);
@@ -14,7 +14,7 @@ export function MemberStudent({ member }: { member: VoleiMember }) {
   const { run, pending, feedback } = useRun();
   return (
     <form
-      className="vm-preferences"
+      className={embedded ? "volley-form" : "vm-preferences"}
       onSubmit={(event) => {
         event.preventDefault();
         run(() =>
@@ -29,7 +29,7 @@ export function MemberStudent({ member }: { member: VoleiMember }) {
         );
       }}
     >
-      <h4>Aluno e turma</h4>
+      {!embedded && <h4>Aluno e turma</h4>}
       {request != null && (
         <p role="status" className="vm-hint">
           Solicitação pendente:{" "}

@@ -46,6 +46,7 @@ for (const [width,theme] of [[320,"dark"],[1280,"light"]] as const) {
     await expect(page.getByText(/Menor de 18/)).toHaveCount(0);
     await context.addCookies([{ name: "sb-127-auth-token",value: fixtureAdminSession(),domain: "127.0.0.1",path: "/" }]);
     await page.goto(`/admin/volei/membros/${member}`);
+    await page.getByRole("tab",{ name: "Participação",exact: true }).click();
     await expect(page.getByText(/Solicitação pendente/)).toContainText("17:00");
     await expect(page.getByLabel("Hora de início da aula", { exact: true })).toHaveValue("17");
     await expect(page.getByRole("button", { name: "Salvar turma validada" })).toBeVisible();

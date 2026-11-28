@@ -42,6 +42,8 @@ publicação, RLS, as três exigências e a preservação de confirmações e ca
 
 `member-list.spec.ts` cobre busca, ordenação, filtro por dia de aula e validação de turma, aplicação/descarte de filtros no Sheet e ações de edição com Tooltip em 320 px escuro e 1440 px claro. `member-list.test.ts` separa aulas validadas, declarações pendentes e preferências de jogo.
 
+`member-editor.spec.ts` verifica os rascunhos ao alternar abas, salvamento das seções, pontos e convidados, responsáveis de menores, aprovação de cadastro e confirmações administrativas. A fixture registra as gravações para comprovar que cancelar não altera dados e que uma falha mantém o modal aberto para nova tentativa.
+
 Para verificar também o CSS otimizado de produção, compile com `VOLLEY_E2E=1`
 e execute a suíte com `VOLLEY_E2E_PRODUCTION=1`. Exemplo em PowerShell:
 
