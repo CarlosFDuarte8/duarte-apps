@@ -10,7 +10,7 @@ import { useOperationStatus } from "./activity";
 import { VolleyCard } from "./page-frame";
 import styles from "./login.module.css";
 
-export function VoleiLogin() {
+export function VoleiLogin({returnTo = null}:{returnTo?:string|null}) {
   const [error, action, pending] = useActionState(loginVolei, "");
   const [showPassword, setShowPassword] = useState(false);
 
@@ -33,6 +33,7 @@ export function VoleiLogin() {
           aria-describedby="volley-login-description"
           aria-busy={pending}
         >
+          {returnTo && <input type="hidden" name="returnTo" value={returnTo} />}
           <div className={styles.field}>
             <label htmlFor="volley-login-email">E-mail</label>
             <InputGroup>

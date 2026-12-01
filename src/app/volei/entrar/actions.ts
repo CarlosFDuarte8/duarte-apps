@@ -3,6 +3,7 @@ import { unregisterBrowserOnLogout } from "@/lib/volei/web-push-logout";
 import { z } from "zod";
 import { redirect } from "next/navigation";
 import { sessionClient } from "@/lib/escalas/supabase";
+import { checkInDestination } from "@/lib/volei/check-in";
 export async function loginVolei(_state: string, form: FormData) {
   const parsed = z
     .object({ email: z.email(), password: z.string().min(1).max(200) })
@@ -19,7 +20,7 @@ export async function loginVolei(_state: string, form: FormData) {
     await client.auth.signOut();
     return "Esta conta não tem acesso ao painel do vôlei. Peça ao administrador para conferir seu perfil de acesso.";
   }
-  redirect("/admin/volei");
+  redirect(checkInDestination(form.get("returnTo")) ?? "/admin/volei");
 }
 export async function logoutVolei() {
   const client = await sessionClient();

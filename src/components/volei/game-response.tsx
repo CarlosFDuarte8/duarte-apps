@@ -8,7 +8,7 @@ import { MembershipNotice } from "./membership-notice";
 import { ParticipationReview } from "./participation-review";
 import type { ParticipationProfile } from "@/lib/volei/students";
 import type { AdmissionWindow } from "@/lib/volei/admission";
-import { useId, useRef, useState } from "react";
+import { Fragment, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
   manageGame,
@@ -44,6 +44,7 @@ export function GameResponse({
   eventDate,
   noticeIssue,
   allowGuests = true,
+  tools,
 }: {
   eventId: string;
   open: boolean;
@@ -54,6 +55,7 @@ export function GameResponse({
   eventDate: string;
   noticeIssue?: string | null;
   allowGuests?: boolean;
+  tools?: ReactNode;
 }) {
   const [profileSaved, setProfileSaved] = useState(false);
   const [guest, setGuest] = useState("");
@@ -130,6 +132,7 @@ export function GameResponse({
                 </div>
               </div>
               {mine.status === "espera" && <QueuePosition position={mine.queuePosition} />}
+              <Fragment key="own-event-tools">{tools}</Fragment>
               {(!mine.active || mine.blocked) && (
                 <p className="game-notice is-warning">
                   Seu cadastro está indisponível para novas inscrições. Fale com

@@ -16,6 +16,7 @@ async function readCourtRows(
   client: SupabaseClient,
   eventId: string,
   limited: boolean,
+  options: { photos?: boolean },
 ) {
   if (limited) {
     const [found, members] = await Promise.all([
@@ -40,8 +41,8 @@ async function readCourtRows(
   }
   const [found, members, guests, session] = await Promise.all([
     getEvent(client, eventId),
-    listMembers(client),
-    listGuestProfiles(client, undefined, eventId),
+    listMembers(client, options),
+    listGuestProfiles(client, undefined, eventId, undefined, { ...options, memberLinks: false }),
     client
       .from("volei_court_sessions")
       .select("version,state")
@@ -54,11 +55,13 @@ export async function courtData(
   client: SupabaseClient,
   eventId: string,
   limited = false,
+  options: { photos?: boolean } = {},
 ) {
   const { found, members, guests, session } = await readCourtRows(
     client,
     eventId,
     limited,
+    options,
   );
   if (!found) return null;
   if (session.error) throw Error(session.error.message);
@@ -156,7 +159,7 @@ export async function mutateCourt(
   expectedVersion?: number,
   limited = false,
 ): Promise<CourtMutationResult> {
-  const data = await courtData(client, eventId, limited);
+  const data = await courtData(client, eventId, limited, { photos: false });
   if (!data) return { error: "Jogo não encontrado." };
   if (expectedVersion !== undefined && data.version !== expectedVersion)
     return { error: "A quadra foi atualizada. Recarregue e tente novamente." };
@@ -212,7 +215,7 @@ export async function mutateCourtArrivals(
   expectedVersion: number,
   limited = false,
 ): Promise<CourtArrivalBatchResult> {
-  const data = await courtData(client, eventId, limited);
+  const data = await courtData(client, eventId, limited, { photos: false });
   const completed: string[] = [];
   const failed: CourtArrivalBatchResult["failed"] = [];
   if (!data || data.version !== expectedVersion) {

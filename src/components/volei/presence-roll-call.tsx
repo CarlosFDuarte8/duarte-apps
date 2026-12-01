@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useState } from "react";
+import Link from "next/link";
 import { VolleyListFilters } from "./list-filters";
 import { matchesName, matchesKind, participantKinds } from "@/lib/volei/list-search";
 import {
@@ -31,15 +32,22 @@ export function PresenceRollCall({
   eventId,
   closed,
   people,
+  matchClockRunning = false,
+  recordedMatches = 0,
+  canViewCourt = true,
 }: {
   eventId: string;
   closed: boolean;
   people: PresencePerson[];
+  matchClockRunning?: boolean;
+  recordedMatches?: number;
+  canViewCourt?: boolean;
 }) {
   const { run, pending, feedback } = useRun();
   const [search, setSearch] = useState("");
   const [kind, setKind] = useState("all");
   const [arrival, setArrival] = useState("all");
+  const [reviewed,setReviewed] = useState(false);
   const attendees = people.filter(
     (p) => p.status === "confirmado" || p.status === "ausente",
   );
@@ -100,14 +108,14 @@ export function PresenceRollCall({
         <p className="vm-hint">Não há confirmados para conferir neste jogo.</p>
       )}
       {!closed && attendees.length > 0 && (
-        <AlertDialog>
+        <AlertDialog onOpenChange={open=>{if(open)setReviewed(false);}}>
           <AlertDialogTrigger asChild>
             <Button id="concluir-chamada" disabled={pending}>Concluir chamada</Button>
           </AlertDialogTrigger>
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                Concluir a chamada deste jogo?
+                Revisar e encerrar o encontro
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {present} pessoas marcadas como presentes. As{" "}
@@ -116,10 +124,18 @@ export function PresenceRollCall({
                 Você poderá corrigir a chamada depois.
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <div className="volley-form">
+              <p>{recordedMatches} partidas registradas no histórico.</p>
+              <p>{attendees.length-present} participantes sem presença marcada. Confira se realmente faltaram antes de concluir.</p>
+              {matchClockRunning && <p role="alert">O cronômetro está em andamento. Pause ou registre o resultado da partida antes de encerrar.</p>}
+              {canViewCourt && <><Button asChild variant="outline"><Link href={`/admin/volei/${eventId}/quadra`}>Revisar quadra e placar</Link></Button><Button asChild variant="outline"><Link href={`/admin/volei/${eventId}/historico`}>Conferir resultados registrados</Link></Button></>}
+              {!canViewCourt && matchClockRunning && <p>Peça ao responsável pelo controle da quadra para pausar a partida.</p>}
+              <label><Checkbox checked={reviewed} onCheckedChange={value=>setReviewed(value===true)} /> Revisei as presenças, as faltas e as partidas pendentes.</label>
+            </div>
             <AlertDialogFooter>
               <AlertDialogCancel>Revisar chamada</AlertDialogCancel>
               <AlertDialogAction
-                disabled={pending}
+                disabled={pending || !reviewed || matchClockRunning}
                 onClick={() => run(() => closePresence(eventId))}
               >
                 Confirmar e atualizar frequência

@@ -7,6 +7,7 @@ import { CourtScoreboard } from "./court-scoreboard";
 import { CourtParticipants } from "./court-participants";
 import { CourtShuffle } from "./court-team-tools";
 import { CourtTeams } from "./court-teams";
+import { CourtPlayingTime } from "./court-playing-time";
 import { VolleyCard } from "./page-frame";
 import { VolleySegmentedControl } from "./segmented-control";
 import type { CourtRosterPerson } from "@/lib/volei/court";
@@ -71,6 +72,7 @@ export function CourtGameMode({
         />
       </div>
       {operations.feedback}
+      <CourtPlayingTime state={state} roster={roster} />
       {operations.message && (
         <p role="status" className={styles.operationMessage}>
           {operations.message}

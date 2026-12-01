@@ -2,6 +2,7 @@
 
 import { Fragment, useState, type ReactNode } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import {
   ArrowLeft,
   ChevronRight,
@@ -19,14 +20,19 @@ import { Button } from "@/components/ui/button";
 import type { CourtRosterPerson, CourtState } from "@/lib/volei/court";
 import { VolleyCard, VolleyPageHeader } from "./page-frame";
 import { VolleyMetric, VolleyMetrics } from "./metric";
-import { CourtGameMode } from "./court-game-mode";
+import { LoadingStatus } from "./activity";
 import { CourtParticipants } from "./court-participants";
 import { CourtShuffle, CourtTeamTools } from "./court-team-tools";
 import { CourtTeams } from "./court-teams";
+import { CourtPlayingTime } from "./court-playing-time";
 import { GameOverlay } from "./game-overlay";
 import { useCourtOperations } from "./use-court-operations";
 import "./court.css";
 import styles from "./court-operations.module.css";
+
+const CourtGameMode = dynamic(() => import("./court-game-mode").then(module => module.CourtGameMode), {
+  loading: () => <LoadingStatus message="Abrindo modo jogo…" />,
+});
 
 export function CourtBoard({
   eventId,
@@ -85,7 +91,7 @@ export function CourtBoard({
       </GameOverlay>
     );
   return (
-    <div className={styles.board} data-court-operations>
+    <div className={styles.board} data-court-operations aria-busy={operations.pending}>
       {view === "hub" ? (
         <>
           <VolleyPageHeader
@@ -205,6 +211,7 @@ export function CourtBoard({
         </>
       )}
       {operations.feedback}
+      <CourtPlayingTime state={current} roster={roster} />
       {operations.message && (
         <p role="status" className={styles.operationMessage}>
           {operations.message}

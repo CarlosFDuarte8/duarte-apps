@@ -37,6 +37,9 @@ const originalMember = structuredClone(member);
 const originalEvent = structuredClone(event);
 let eventCreationScenario = null;
 let eventCreationWrites = [];
+let organizationTemplates = [];
+let organizationResponses = [];
+let organizationAudit = [];
 let birthScenario = false;
 let usabilityScenario = false;
 let deviceBinding = null;
@@ -364,6 +367,27 @@ createServer((request, response) => {
     const photo = registrationPhotos.get(url.pathname.slice("/storage/v1/object/sign/volei-profiles/".length));
     response.writeHead(photo ? 200 : 404, { "Content-Type": "image/webp" }); response.end(photo); return;
   }
+  if (url.pathname === "/__test__/organization") {
+    if (request.method === "GET") { json({templates:organizationTemplates,responses:organizationResponses,event});return; }
+    readBody(request,input=>{
+      organizationTemplates=[];organizationResponses=[];organizationAudit=[];event.reconfirm_requested_at=null;
+      if(input.completed) { event.presence_closed_at=new Date().toISOString();event.volei_attendance[0].checked_in_at=new Date().toISOString(); }
+      if(input.audit) organizationAudit=[{id:1,event_id:id,event_date:date,actor_name:"Auxiliar de teste",action:"attendance.status",participant_name:member.name,details:{before:"espera",after:"confirmado"},created_at:new Date().toISOString()}];
+      json({});
+    });return;
+  }
+  if (url.pathname === "/rest/v1/volei_event_templates") {
+    if(request.method === "POST") { readBody(request,input=>{const template={id:"99999999-9999-4999-8999-999999999999",...input};organizationTemplates.push(template);json(template);});return; }
+    if(request.method === "DELETE") {organizationTemplates=organizationTemplates.filter(item=>`eq.${item.id}`!==url.searchParams.get("id"));json(null);return;}
+    json(organizationTemplates);return;
+  }
+  if (url.pathname === "/rest/v1/volei_event_responses") { json(organizationResponses.filter(row=>!url.searchParams.has("member_id") || `eq.${row.member_id}`===url.searchParams.get("member_id")));return; }
+  if (url.pathname === "/rest/v1/volei_event_audit") {json(organizationAudit);return;}
+  if (url.pathname === "/rest/v1/rpc/volei_closure_summary") {json({running:!!courtSession.state?.live?.startedAt,round:courtSession.state?.round ?? 0});return;}
+  if (url.pathname === "/rest/v1/rpc/volei_request_reconfirmation") { readBody(request,()=>{event.reconfirm_requested_at ??=new Date().toISOString();json(null);});return; }
+  if (url.pathname === "/rest/v1/rpc/volei_save_own_event_response") {
+    readBody(request,input=>{organizationResponses=[{event_id:input.p_event,member_id:member.id,departure_time:input.p_departure,reconfirmed_at:input.p_reconfirm ? new Date().toISOString() : organizationResponses[0]?.reconfirmed_at ?? null}];json(null);});return;
+  }
   if (url.pathname === "/__test__/event-creation") {
     if (request.method === "GET") { response.writeHead(200, { "Content-Type": "application/json" }); response.end(JSON.stringify({ writes: eventCreationWrites, event })); return; }
     readBody(request, input => { eventCreationScenario = input.reset ? null : {}; eventCreationWrites = []; response.writeHead(200, { "Content-Type": "application/json" }); response.end("{}"); }); return;
@@ -564,7 +588,7 @@ createServer((request, response) => {
     const pending = pendingApproval ? [{ ...member, id: "66666666-6666-4666-8666-666666666666", name: "Cadastro aguardando aprovação", membership_status: "pending" }] : [];
     result = url.searchParams.get("membership_status") === "eq.pending" ? pending : (birthScenario || usabilityScenario || participationScenario) && binding && binding !== `eq.${deviceBinding}` ? [] : binding || url.searchParams.has("token") ? [member] : [member, ...pending];
   }
-  else if (url.pathname === "/rest/v1/volei_attendance") result = event.volei_attendance;
+  else if (url.pathname === "/rest/v1/volei_attendance") result = event.volei_attendance.filter(row => !url.searchParams.has("member_id") || `eq.${row.member_id}` === url.searchParams.get("member_id"));
   else if (url.pathname === "/rest/v1/volei_complaints") result = [complaint];
   else if (["volei_court_sessions", "volei_guest_blocks", "volei_point_log", "volei_point_logs", "volei_complaint_updates", "volei_guardian_reviews"].some(table => url.pathname === `/rest/v1/${table}`)) result = [];
   else if (url.pathname === "/rest/v1/volei_guests") result = noGuest ? [] : [{ ...guest, volei_events: { ...guest.volei_events, allow_guests: event.allow_guests } }];

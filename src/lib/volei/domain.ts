@@ -38,6 +38,7 @@ export type VoleiMember = {
 };
 
 export type VoleiEvent = {
+  reconfirm_requested_at?: string | null;
   allow_minors?: boolean;
   allow_guests?: boolean;
   max_teams?: 3 | 4;

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useVisibleClock } from "./use-visible-clock";
 import {
   Minus,
   Pause,
@@ -33,13 +34,9 @@ export function CourtScoreboard({
   feedback?: ReactNode;
   act: (action: CourtAction, onSuccess?: () => void) => void;
 }) {
-  const [now, setNow] = useState(0);
+  const now = useVisibleClock(!closed && !!state.live?.startedAt);
   const [reset, setReset] = useState(false);
   const [finish, setFinish] = useState(false);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, []);
   const disabled =
     pending ||
     closed ||

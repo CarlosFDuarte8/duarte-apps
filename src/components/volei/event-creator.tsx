@@ -13,15 +13,19 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { EventAdmissionSettings } from "./event-admission-settings";
 import { EventMemberSelection } from "./event-member-selection";
+import { EventTemplateControls } from "./event-template-controls";
+import type { EventTemplate } from "@/lib/volei/organization";
 
 const SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 export function EventCreator({
   month,
   members,
+  templates = [],
 }: {
   month: string;
   members: { id: string; name: string }[];
+  templates?: EventTemplate[];
 }) {
   const [selected, setSelected] = useState<string[]>([]);
   const [preconfirm, setPreconfirm] = useState(false);
@@ -30,6 +34,7 @@ export function EventCreator({
   const [allowGuests, setAllowGuests] = useState(true);
   const [maxTeams, setMaxTeams] = useState(3);
   const [receipt, setReceipt] = useState("");
+  const [fields,setFields] = useState({ title:"Vôlei",start_time:"",location:"",notes:"",registration_time:"18:00" });
   const { run, pending, feedback } = useRun({ revalidated: true });
   const total = daysInMonth(month);
   const days = Array.from(
@@ -42,18 +47,13 @@ export function EventCreator({
       className="sc-form-card"
       onSubmit={(e) => {
         e.preventDefault();
-        const form = new FormData(e.currentTarget);
         run(
           async () => {
             setReceipt("");
             const result = await createEvents({
               dates: selected,
-              title: form.get("title"),
-              start_time: form.get("start_time"),
-              location: form.get("location"),
-              notes: form.get("notes"),
-              registration_time: form.get("registration_time"),
-              max_teams: Number(form.get("max_teams")),
+              ...fields,
+              max_teams: maxTeams,
               allow_minors: allowMinors,
               allow_guests: allowGuests,
               preconfirmed_member_ids: preconfirm ? memberIds : [],
@@ -69,6 +69,15 @@ export function EventCreator({
       }}
     >
       <h2>Adicionar dias de jogo</h2>
+      <EventTemplateControls templates={templates} disabled={pending}
+        settings={{...fields,max_teams:maxTeams as 3|4,allow_minors:allowMinors,allow_guests:allowGuests,preconfirmed_member_ids:preconfirm ? memberIds : []}}
+        onApply={settings=>{
+          setFields({title:settings.title,start_time:settings.start_time,location:settings.location,notes:settings.notes,registration_time:settings.registration_time});
+          setMaxTeams(settings.max_teams);setAllowMinors(settings.allow_minors);setAllowGuests(settings.allow_guests);
+          const available = settings.preconfirmed_member_ids.filter(id=>members.some(member=>member.id===id));
+          setMemberIds(available);setPreconfirm(available.length>0);
+          setReceipt(available.length!==settings.preconfirmed_member_ids.length ? "Modelo aplicado. Membros indisponíveis foram retirados da seleção inicial. Confira os dados antes de criar." : "Modelo aplicado. Confira as datas e os dados antes de criar.");
+        }} />
       <div className="vl-days" role="group" aria-label="Dias do mês">
         {days.map((date) => {
           const day = Number(date.slice(8));
@@ -110,7 +119,8 @@ export function EventCreator({
           <Input
             type="time"
             name="registration_time"
-            defaultValue="18:00"
+            value={fields.registration_time}
+            onChange={e=>setFields(current=>({...current,registration_time:e.target.value}))}
             required
           />
           <small>
@@ -120,19 +130,19 @@ export function EventCreator({
         </label>
         <label>
           Título
-          <Input name="title" defaultValue="Vôlei" required maxLength={100} />
+          <Input name="title" value={fields.title} onChange={e=>setFields(current=>({...current,title:e.target.value}))} required maxLength={100} />
         </label>
         <label>
           Horário
-          <Input name="start_time" placeholder="19h" maxLength={20} />
+          <Input name="start_time" value={fields.start_time} onChange={e=>setFields(current=>({...current,start_time:e.target.value}))} placeholder="19h" maxLength={20} />
         </label>
         <label>
           Local
-          <Input name="location" maxLength={120} />
+          <Input name="location" value={fields.location} onChange={e=>setFields(current=>({...current,location:e.target.value}))} maxLength={120} />
         </label>
         <label>
           Observações
-          <Input name="notes" maxLength={500} />
+          <Input name="notes" value={fields.notes} onChange={e=>setFields(current=>({...current,notes:e.target.value}))} maxLength={500} />
         </label>
       </div>
       <EventAdmissionSettings

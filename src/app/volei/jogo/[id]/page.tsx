@@ -18,6 +18,7 @@ import { ownParticipationProfile } from "@/lib/volei/participation-profile";
 import { admissionForEvent } from "@/lib/volei/participation-policy";
 import { ownNoticeContext,publicNotices } from "@/lib/volei/notice-repository";
 import { NoticeFeed } from "@/components/volei/notice-feed";
+import { OwnEventTools } from "@/components/volei/own-event-tools";
 export const dynamic = "force-dynamic";
 export default async function Page({
   params,
@@ -30,17 +31,19 @@ export default async function Page({
   const { event, attendance, guests } = game;
   const open = isEventOpen(event);
   const admission = admissionForEvent(event, player);
-  const notices = player ? await ownNoticeContext(player.id,event.date) : { notices: await publicNotices(),issue: null };
   const confirmed = game.occupied;
   const reserved = attendance.filter((p) => p.status === "reservado").length;
-  const ownGuest = player
-    ? await serviceClient()
+  const [notices, ownGuest] = await Promise.all([
+    player ? ownNoticeContext(player.id,event.date) : publicNotices().then(notices=>({ notices,issue:null })),
+    player
+    ? serviceClient()
         .from("volei_guests")
         .select("id,name,status,profile_token")
         .eq("event_id", id)
         .eq("member_id", player.id)
         .maybeSingle()
-    : null;
+    : Promise.resolve(null),
+  ]);
   const mine: MyGame | null = player
     ? {
         name: player.name,
@@ -142,6 +145,7 @@ export default async function Page({
       </nav>
       <div className="game-page-grid">
         <GameResponse
+          tools={player && mine?.status === "confirmado" && player.is_active && !player.blocked && player.membership_status === "approved" ? <OwnEventTools eventId={id} memberId={player.id} reconfirmRequested={!!event.reconfirm_requested_at} finished={!!event.presence_closed_at} /> : undefined}
           allowGuests={event.allow_guests !== false}
           noticeIssue={notices.issue}
           eventId={id}

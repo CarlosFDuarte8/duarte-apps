@@ -51,6 +51,11 @@ const matchSchema = z.object({
     .optional(),
 });
 export const courtStateSchema = z.object({
+  playingTime: z.object({
+    milliseconds: z.record(z.string(),z.number().int().min(0)),
+    keys: z.array(z.string()).max(24),
+    elapsedMs: z.number().int().min(0),
+  }).optional(),
   teams: z.array(z.array(z.string())).min(3).max(4),
   playing: z.tuple([z.number().int(), z.number().int()]),
   waiting: z.array(z.number().int()),
@@ -342,6 +347,10 @@ export function applyCourtAction(
   now = new Date().toISOString(),
 ): CourtState {
   const state = copy(input);
+  if (!state.playingTime && action.type === "clock" && action.command === "start") {
+    state.playingTime = { milliseconds:{},keys:state.playing.flatMap(team=>state.teams[team]),elapsedMs:elapsedCourtMs(state.live,Date.parse(now)) };
+  }
+  settlePlayingTime(state,Date.parse(now));
   const people = new Map(roster.map((p) => [p.key, p]));
   const levels = new Map(roster.map((p) => [p.key, p.skill ?? 3]));
   if (action.type === "point" || action.type === "clock") {
@@ -526,5 +535,28 @@ export function applyCourtAction(
           state.nextOrder++;
     }
   }
+  if (state.playingTime) {
+    state.playingTime.keys = state.started ? state.playing.flatMap(team=>state.teams[team]) : [];
+    state.playingTime.elapsedMs = elapsedCourtMs(state.live,Date.parse(now));
+  }
   return state;
+}
+
+function settlePlayingTime(state: CourtState, now: number) {
+  const tracking = state.playingTime;
+  if (!tracking) return;
+  const elapsed = elapsedCourtMs(state.live,now);
+  const delta = Math.max(0,elapsed-tracking.elapsedMs);
+  for (const key of new Set(tracking.keys)) tracking.milliseconds[key] = (tracking.milliseconds[key] ?? 0)+delta;
+  tracking.elapsedMs = elapsed;
+}
+
+/** Counts only time while the match clock runs, across rotations and substitutions. */
+export function playingMilliseconds(state: CourtState, now = Date.now()) {
+  const tracking = state.playingTime;
+  if (!tracking) return {};
+  const totals = { ...tracking.milliseconds };
+  const delta = Math.max(0, elapsedCourtMs(state.live, now) - tracking.elapsedMs);
+  for (const key of new Set(tracking.keys)) totals[key] = (totals[key] ?? 0) + delta;
+  return totals;
 }
