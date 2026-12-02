@@ -310,14 +310,6 @@
 .volley-app .volley-loading p {
   color: var(--vm-muted);
 }
-.volley-app .volley-skeleton {
-  background-image: linear-gradient(
-    100deg,
-    #ecf1f8 25%,
-    #f8faff 45%,
-    #ecf1f8 65%
-  );
-}
 .volley-app .volley-nav-pending {
   background: #2b466ced;
   color: white;

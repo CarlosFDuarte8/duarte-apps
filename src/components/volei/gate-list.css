@@ -1,6 +1,13 @@
 .gate-page {
   min-width: 0;
 }
+.gate-print-options {
+  margin-bottom: var(--v-page-gap);
+}
+.gate-print-options label.vl-check {
+  align-items: center;
+  min-height: var(--v-control-height);
+}
 .gate-actions {
   display: flex;
   gap: 12px;
@@ -111,6 +118,7 @@
 @media print {
   .volley-sidebar,
   .volley-top,
+  .gate-print-options,
   .gate-actions {
     display: none !important;
   }

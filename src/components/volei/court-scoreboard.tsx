@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { useVisibleClock } from "./use-visible-clock";
 import {
   Minus,
   Pause,
@@ -10,6 +11,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   elapsedCourtMs,
   formatCourtTime,
@@ -26,20 +28,20 @@ export function CourtScoreboard({
   closed,
   act,
   feedback,
+  scoreValues,
+  setScore,
 }: {
   state: CourtState;
   pending: boolean;
   closed: boolean;
   feedback?: ReactNode;
+  scoreValues: string[];
+  setScore: (team: number, value: string) => void;
   act: (action: CourtAction, onSuccess?: () => void) => void;
 }) {
-  const [now, setNow] = useState(0);
+  const now = useVisibleClock(!closed && !!state.live?.startedAt);
   const [reset, setReset] = useState(false);
   const [finish, setFinish] = useState(false);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, []);
   const disabled =
     pending ||
     closed ||
@@ -68,11 +70,20 @@ export function CourtScoreboard({
         {state.playing.map((team) => (
           <div className={styles.scoreSide} key={team}>
             <h3>Time {String.fromCharCode(65 + team)}</h3>
-            <output
+            <Input
+              data-variant="court-score"
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]{1,3}"
+              maxLength={3}
+              autoComplete="off"
+              disabled={disabled}
               aria-label={`Pontos do Time ${String.fromCharCode(65 + team)}`}
-            >
-              {scores[team]}
-            </output>
+              value={scoreValues[team]}
+              onChange={(event) => setScore(team, event.currentTarget.value)}
+              onBlur={() => setScore(team, String(scores[team]))}
+              onFocus={(event) => event.currentTarget.select()}
+            />
             <div>
               <Button
                 variant="outline"
@@ -95,6 +106,10 @@ export function CourtScoreboard({
           </div>
         ))}
       </div>
+      <p className={styles.hint}>
+        Ajuste os pontos ou digite o resultado final. O placar será salvo ao
+        encerrar a partida. Mantenha esta página aberta até finalizar.
+      </p>
       <div className={styles.clock}>
         <div>
           <Timer aria-hidden="true" />

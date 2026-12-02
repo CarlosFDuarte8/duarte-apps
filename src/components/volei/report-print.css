@@ -1,0 +1,38 @@
+.volley-monthly-report,
+.volley-report-controls {
+  display: grid;
+  gap: var(--v-page-gap);
+  min-width: 0;
+}
+@media print {
+  .volley-report-controls,
+  .volley-court-background {
+    display: none !important;
+  }
+  body:has(.volley-monthly-report),
+  body:has(.volley-monthly-report) .sc,
+  body:has(.volley-monthly-report) .volley-app,
+  body:has(.volley-monthly-report) .volley-body,
+  body:has(.volley-monthly-report) [data-slot="volley-page"] {
+    display: block;
+    background: #fff !important;
+    color: #111 !important;
+    margin: 0;
+    padding: 0;
+    min-height: 0;
+    width: auto;
+  }
+  body:has(.volley-monthly-report) [data-slot="volley-page"] > svg {
+    display: none;
+  }
+  .volley-monthly-report [data-slot="card"] {
+    border: none;
+    background: #fff;
+    box-shadow: none;
+    color: #111;
+    font-size: 10pt;
+  }
+  .volley-monthly-report table {
+    color: #111;
+  }
+}

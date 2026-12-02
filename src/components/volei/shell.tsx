@@ -13,6 +13,7 @@ import { ThemeToggle } from "./theme-toggle";
 import { VolleyPage } from "./page-frame";
 import { VolleyBrand } from "./brand";
 import { NetworkStatus } from "./network-status";
+import { needsVolleyRefresh } from "@/lib/volei/refresh-policy";
 import "./design-tokens.css";
 import "./shell.css";
 import "@/components/ui/shadcn.css";
@@ -37,19 +38,14 @@ export function VoleiShell({
   const [refreshing, startRefresh] = useTransition();
   const lastRefresh = useRef(0);
   useEffect(() => {
-    if (
-      path?.includes("lista-presenca") ||
-      path?.includes("entrar") ||
-      path === "/volei/privacidade" ||
-      path?.endsWith("/portaria")
-    )
-      return;
+    if (!needsVolleyRefresh(path)) return;
     const refresh = () => {
       if (
         !navigator.onLine || document.visibilityState !== "visible" ||
         refreshing ||
         Date.now() - lastRefresh.current < 5000 ||
-        document.activeElement?.closest("form")
+        document.activeElement?.closest("form") ||
+        document.querySelector('.volley-operation-loading, [data-court-operations][aria-busy="true"], [role="dialog"]:not([hidden]):not([data-state="closed"]), [role="alertdialog"]:not([hidden]):not([data-state="closed"]), dialog[open]')
       )
         return;
       lastRefresh.current = Date.now();
@@ -163,6 +159,8 @@ export function VoleiShell({
               <span>Organize. Confirme. Jogue.</span>
             )}
             <Link href="/volei/privacidade">Política de Privacidade</Link>
+            {/* versao do app */}
+            <small>Versão 1.0.0</small>
           </footer>
         </aside>
         <div className="volley-body">

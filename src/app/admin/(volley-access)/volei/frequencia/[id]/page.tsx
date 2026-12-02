@@ -26,6 +26,8 @@ export default async function Page({
     access.owner ? listMembers(client) : managementMembers(client),
   ]);
   if (!found) notFound();
+  const {data:closure,error:closureError} = await client.rpc("volei_closure_summary",{p_event:id});
+  if (closureError) throw new Error("Não foi possível conferir a partida antes do encerramento.");
   const names = new Map(members.map((m) => [m.id, m.name]));
   const people: PresencePerson[] = [
     ...found.attendance.map((p) => ({
@@ -71,6 +73,9 @@ export default async function Page({
         </VolleyCard>
       ) : (
         <PresenceRollCall
+          canViewCourt={canAccess(access,"court.manage")}
+          matchClockRunning={closure?.running === true}
+          recordedMatches={typeof closure?.round === "number" ? closure.round : 0}
           eventId={id}
           closed={!!found.event.presence_closed_at}
           people={people}

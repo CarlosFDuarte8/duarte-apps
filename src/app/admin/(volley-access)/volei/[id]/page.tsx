@@ -9,7 +9,9 @@ import { managementEvent, managementMembers } from "@/lib/volei/management-data"
 import { EventManager } from "@/components/volei/event-manager";
 import { getEvent, listMembers, publicEvent } from "@/lib/volei/repository";
 import { GameRoster } from "@/components/volei/game-roster";
-import { formatDate } from "@/lib/volei/domain";
+import { formatDate,today } from "@/lib/volei/domain";
+import { eventResponses } from "@/lib/volei/organization-repository";
+import { EventOrganizationPanel } from "@/components/volei/event-organization-panel";
 import { Button } from "@/components/ui/button";
 import { AdminParticipantForm } from "@/components/volei/admin-participant-form";
 import { GuestReleasePanel } from "@/components/volei/guest-release-panel";
@@ -25,9 +27,10 @@ export default async function Page({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const { client,access } = await requireVoleiPermission("attendance.manage","presence.manage","court.manage","guests.manage","gate.print");
   const game = await publicEvent(id);
-  const [found, members] = await Promise.all([
+  const [found, members, responses] = await Promise.all([
     access.owner ? getEvent(client, id) : managementEvent(client,id),
     access.owner ? listMembers(client) : managementMembers(client),
+    access.owner ? eventResponses(client,id) : Promise.resolve([]),
   ]);
   if (!found) notFound();
   const availableMembers = members.filter(member => member.is_active && !member.blocked && member.membership_status === "approved");
@@ -64,16 +67,19 @@ export default async function Page({
         }
       />
       {access.owner && <Button asChild variant="outline"><Link href={`/admin/volei/avisos?jogo=${id}#conferencia`}>Avisos e conferência de responsáveis deste jogo</Link></Button>}
+      {access.owner && <Button asChild variant="outline"><Link href={`/admin/volei/historico?jogo=${id}`}>Histórico de ações deste encontro</Link></Button>}
+      {access.owner && <EventOrganizationPanel eventId={id} requested={!!found.event.reconfirm_requested_at} today={found.event.date===today()} finished={!!found.event.presence_closed_at} people={members.filter(member=>found.attendance.some(row=>row.member_id===member.id && row.status==="confirmado")).map(({id,name})=>({id,name}))} responses={responses} />}
       {canAccess(access,"attendance.manage") && <AdminParticipantForm
+        key={`${id}:${found.event.allow_guests !== false}`}
         eventId={id}
         members={availableMembers.map(({ id, name, phone }) => ({ id, name, phone }))}
         finalized={!!found.event.presence_closed_at}
         sponsors={sponsors}
         allowNewMembers={access.owner}
-        allowGuests={canAccess(access,"guests.manage")}
+        allowGuests={canAccess(access,"guests.manage") && found.event.allow_guests !== false}
       />}
-      {!canAccess(access,"attendance.manage") && canAccess(access,"guests.manage") && <AdminGuestForm eventId={id} finalized={!!found.event.presence_closed_at} sponsors={sponsors} />}
-      {canAccess(access,"guests.manage") && <GuestReleasePanel eventId={id} finalized={!!found.event.presence_closed_at} canManageCourt={canAccess(access,"court.manage")} guests={found.guests.filter(guest => ["confirmado", "espera"].includes(guest.status)).map(guest => ({ id: guest.id, memberId: guest.member_id, name: guest.name, status: guest.status, responsible: members.find(member => member.id === guest.member_id)?.name ?? "Responsável" }))} />}
+      {!canAccess(access,"attendance.manage") && canAccess(access,"guests.manage") && <AdminGuestForm eventId={id} finalized={!!found.event.presence_closed_at} sponsors={sponsors} allowed={found.event.allow_guests !== false} />}
+      {canAccess(access,"guests.manage") && <GuestReleasePanel eventId={id} finalized={!!found.event.presence_closed_at} allowed={found.event.allow_guests !== false} canManageCourt={canAccess(access,"court.manage")} guests={found.guests.filter(guest => ["confirmado", "espera"].includes(guest.status)).map(guest => ({ id: guest.id, memberId: guest.member_id, name: guest.name, status: guest.status, responsible: members.find(member => member.id === guest.member_id)?.name ?? "Responsável" }))} />}
       {access.owner ? <EventManager
         event={found.event}
         members={members}

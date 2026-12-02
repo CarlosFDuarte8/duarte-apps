@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/volei/domain";
 import { Button } from "@/components/ui/button";
 import "@/components/volei/court.css";
 import { formatCourtTime } from "@/lib/volei/court";
+import { CourtPlayingTime } from "@/components/volei/court-playing-time";
 const teamName = (i: number) => `Time ${String.fromCharCode(65 + i)}`;
 export default async function Page({
   params,
@@ -44,6 +45,7 @@ export default async function Page({
         }
       />
       <div className="vc-board">
+        <VolleyCard as="section" className="vc-section"><CourtPlayingTime state={state} roster={data.roster} /></VolleyCard>
         <VolleyCard as="section" className="vc-section">
           <h2>{state.round} partidas registradas</h2>
           <p className="vc-help">

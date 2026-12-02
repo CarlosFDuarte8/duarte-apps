@@ -39,22 +39,20 @@ function invalid(error: z.ZodError): Result {
   return { error: error.issues[0]?.message ?? "Dados inválidos." };
 }
 
-export async function createEvents(input: unknown): Promise<Result> {
+export async function createEvents(input: unknown): Promise<Result & { created?: number; skipped?: number; confirmed?: number }> {
   const { client } = await requireAdmin();
   const parsed = eventSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { dates, registration_time, ...rest } = parsed.data;
-  const { error } = await client.from("volei_events").upsert(
-    [...new Set(dates)].map((date) => ({
-      date,
-      ...rest,
-      registration_deadline: new Date(
-        `${date}T${registration_time}:00-03:00`,
-      ).toISOString(),
-    })),
-    { onConflict: "date", ignoreDuplicates: true },
-  );
-  return done(error);
+  const data = parsed.data;
+  const { data: saved, error } = await client.rpc("volei_create_events", {
+    p_dates: [...new Set(data.dates)], p_title: data.title, p_start_time: data.start_time,
+    p_location: data.location, p_notes: data.notes, p_registration_time: data.registration_time,
+    p_max_teams: data.max_teams, p_allow_minors: data.allow_minors, p_member_ids: data.preconfirmed_member_ids,
+    p_allow_guests: data.allow_guests,
+  });
+  if (error?.code === "PGRST202" || error?.code === "42883") return { error: "Atualize o banco de dados com a migration de criação de encontros e autorização de menores." };
+  const result = done(error);
+  return result.error ? result : { ...result, created: saved?.created, skipped: saved?.skipped, confirmed: saved?.confirmed };
 }
 
 export async function updateEvent(
@@ -69,6 +67,8 @@ export async function updateEvent(
       location: z.string().trim().max(120),
       notes: z.string().trim().max(500),
       closed: z.boolean(),
+      allow_minors: z.boolean().optional(),
+      allow_guests: z.boolean().optional(),
       max_teams: z.union([z.literal(3), z.literal(4)]).optional(),
       registration_deadline: z
         .string()

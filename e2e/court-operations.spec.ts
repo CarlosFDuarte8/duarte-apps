@@ -280,17 +280,47 @@ test("live mode preserves levels, score, clock, exits and winner rotation; neste
     .getByRole("button", { name: "Abrir modo jogo", exact: true })
     .click();
   const mode = page.getByRole("dialog", { name: "Modo jogo", exact: true });
+  await expect(mode.getByRole("button", { name: "Adicionar ponto ao Time A", exact: true })).toBeEnabled();
+  const writesBeforePoints = (await (await request.get(endpoint)).json()).writes
+    .length;
   await mode
     .getByRole("button", { name: "Adicionar ponto ao Time A", exact: true })
     .click();
-  await expect(mode.getByLabel("Pontos do Time A", { exact: true })).toHaveText(
-    "1",
+  await expect(
+    mode.getByLabel("Pontos do Time A", { exact: true }),
+  ).toHaveValue("1");
+  await mode.getByLabel("Pontos do Time A", { exact: true }).fill("25");
+  await mode.getByLabel("Pontos do Time B", { exact: true }).fill("23");
+  await expect(mode.getByLabel("Pontos do Time A", { exact: true })).toHaveCSS(
+    "font-size",
+    "44px",
+  );
+  await mode.screenshot({ path: info.outputPath("court-local-score.png") });
+  await mode.getByRole("button", { name: "Chegadas", exact: true }).click();
+  await mode.getByRole("button", { name: "Na quadra", exact: true }).click();
+  await expect(
+    mode.getByLabel("Pontos do Time A", { exact: true }),
+  ).toHaveValue("25");
+  await mode.getByRole("button", { name: "Sair", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Abrir modo jogo", exact: true })
+    .click();
+  await expect(
+    mode.getByLabel("Pontos do Time B", { exact: true }),
+  ).toHaveValue("23");
+  expect((await (await request.get(endpoint)).json()).writes).toHaveLength(
+    writesBeforePoints,
   );
   await mode.getByRole("button", { name: "Iniciar", exact: true }).click();
   await expect(
     mode.getByRole("button", { name: "Pausar", exact: true }),
   ).toBeEnabled();
   await mode.getByRole("button", { name: "Pausar", exact: true }).click();
+  await expect(
+    mode.getByRole("button", { name: "Continuar", exact: true }),
+  ).toBeEnabled();
+  const beforeFinish = await (await request.get(endpoint)).json();
+  expect(beforeFinish.session.state.live.scores).toEqual([0, 0, 0, 0]);
   await mode
     .getByRole("button", {
       name: "Encerrar partida · Time A venceu",
@@ -298,7 +328,7 @@ test("live mode preserves levels, score, clock, exits and winner rotation; neste
     })
     .click();
   const finish = page.getByRole("alertdialog", {
-    name: "Encerrar com 1 × 0?",
+    name: "Encerrar com 25 × 23?",
     exact: true,
   });
   const box = await finish.boundingBox();
@@ -311,6 +341,15 @@ test("live mode preserves levels, score, clock, exits and winner rotation; neste
     .getByRole("button", { name: "Confirmar resultado e rodízio", exact: true })
     .click();
   await expect(finish).toHaveCount(0);
+  const afterFinish = await (await request.get(endpoint)).json();
+  expect(afterFinish.writes).toHaveLength(beforeFinish.writes.length + 1);
+  expect(afterFinish.session.state.history[0].result.scores).toEqual([
+    { team: 0, points: 25 },
+    { team: 1, points: 23 },
+  ]);
+  await expect(
+    mode.getByLabel("Pontos do Time A", { exact: true }),
+  ).toHaveValue("0");
   await mode.getByRole("button", { name: "Chegadas", exact: true }).click();
   await mode
     .getByRole("button", { name: new RegExp(`Alterar nível de ${firstName}:`) })

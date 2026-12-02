@@ -54,6 +54,83 @@ function invariants(state: CourtState) {
   }
 }
 describe("Times e rodízio", () => {
+  it("salva o placar final e o rodízio juntos sem precisar registrar ponto a ponto", () => {
+    const people = roster(18);
+    let state = applyCourtAction(
+      arrived(people),
+      people,
+      { type: "shuffle" },
+      random(),
+    );
+    state = applyCourtAction(
+      state,
+      people,
+      { type: "clock", command: "start" },
+      random(),
+      "2026-10-28T19:00:00Z",
+    );
+    const before = structuredClone(state);
+    const next = applyCourtAction(
+      state,
+      people,
+      { type: "winner", team: 1, scores: [23, 25, 999, 0] },
+      random(),
+      "2026-10-28T19:12:30Z",
+    );
+    expect(state).toEqual(before);
+    expect(next.history[0].result).toEqual({
+      scores: [
+        { team: 0, points: 23 },
+        { team: 1, points: 25 },
+      ],
+      durationSeconds: 750,
+    });
+    expect(next.round).toBe(1);
+    expect(next.playing).toContain(1);
+    expect(next.live).toBeUndefined();
+    const withoutClock = applyCourtAction(
+      before,
+      people,
+      { type: "shuffle" },
+      random(),
+    );
+    expect(
+      applyCourtAction(
+        withoutClock,
+        people,
+        { type: "winner", team: 0, scores: [25, 20, 0, 0] },
+        random(),
+      ).history[0].result?.durationSeconds,
+    ).toBe(0);
+  });
+  it("rejeita resultado final inválido, empate e vencedor que perdeu sem mudar a partida", () => {
+    const people = roster(18);
+    const state = applyCourtAction(
+      arrived(people),
+      people,
+      { type: "shuffle" },
+      random(),
+    );
+    const before = structuredClone(state);
+    for (const scores of [
+      [-1, 0, 0, 0],
+      [1000, 0, 0, 0],
+      [1.5, 0, 0, 0],
+      [25, 20],
+      [25, 25, 0, 0],
+      [20, 25, 0, 0],
+    ]) {
+      expect(() =>
+        applyCourtAction(
+          state,
+          people,
+          { type: "winner", team: 0, scores },
+          random(),
+        ),
+      ).toThrow();
+      expect(state).toEqual(before);
+    }
+  });
   it("salva pontos, corrige sem negativos e registra resultado e tempo antes de zerar para o próximo confronto", () => {
     const people = roster(18);
     let state = applyCourtAction(

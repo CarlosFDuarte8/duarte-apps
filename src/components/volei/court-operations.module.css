@@ -368,13 +368,6 @@
   margin: 0;
   font-size: var(--v-title-subsection);
 }
-.scoreSide > output {
-  font-size: var(--v-court-score-size);
-  font-weight: 750;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-  color: var(--vm-ink);
-}
 .scoreSide > div {
   display: flex;
   gap: var(--v-field-gap);

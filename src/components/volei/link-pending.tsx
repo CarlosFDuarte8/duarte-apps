@@ -1,6 +1,6 @@
 "use client";
 import { useLinkStatus } from "next/link";
-import { LoaderCircle } from "lucide-react";
+import { VolleySpinner } from "./spinner";
 export function LinkPending() {
   const { pending } = useLinkStatus();
   return pending ? (
@@ -9,7 +9,7 @@ export function LinkPending() {
       role="status"
       aria-label="Abrindo página"
     >
-      <LoaderCircle className="volley-spin" aria-hidden="true" />
+      <VolleySpinner size="icon" />
     </span>
   ) : null;
 }

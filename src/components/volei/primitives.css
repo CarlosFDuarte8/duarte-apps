@@ -52,6 +52,15 @@
   box-shadow: 0 1px 2px #001f3b03;
 }
 .volley-app[data-ui="quadra"] .volley-content textarea { min-height: 120px; resize: vertical; }
+.volley-app[data-ui="quadra"] .volley-content input[data-variant="court-score"] {
+  height: auto;
+  padding: var(--v-field-gap);
+  text-align: center;
+  font-size: var(--v-court-score-size);
+  font-weight: 750;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
 .volley-app[data-ui="quadra"] .volley-content [data-slot="native-select-wrapper"] { width: 100%; min-width: 0; max-width: 100%; }
 .volley-app[data-ui="quadra"] .volley-content select[data-slot="native-select"] { padding-right: 40px; }
 .volley-app[data-ui="quadra"] .volley-content input:where([type="checkbox"], [type="radio"]) { width: 18px; height: 18px; min-height: 18px; padding: 0; accent-color: var(--vm-accent); }

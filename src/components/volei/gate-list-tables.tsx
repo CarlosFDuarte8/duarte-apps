@@ -5,11 +5,22 @@ import { guestStandbyNotice } from "../../lib/volei/guest-policy";
 
 type Rows = ReturnType<typeof buildGateList>;
 
-export function GateListTables({ rows }: { rows: Rows }) {
+export function GateListTables({
+  rows,
+  waitingRows = [],
+}: {
+  rows: Rows;
+  waitingRows?: Rows;
+}) {
   const members = rows.filter((row) => row.type === "Membro");
   const guests = rows.filter((row) => row.type === "Convidado");
   const blankLines = Math.max(0, 18 - rows.length);
-  function section(title: string, people: Rows, offset: number, blankLines = 0) {
+  function section(
+    title: string,
+    people: Rows,
+    offset: number,
+    blankLines = 0,
+  ) {
     return (
       <table>
         <caption>
@@ -40,7 +51,14 @@ export function GateListTables({ rows }: { rows: Rows }) {
               <td>
                 {person.name}
                 {person.type === "Convidado" && (
-                  <><small>Responsável: {person.responsible}</small><small>{person.waitingForRelease ? "Aguarda liberação para jogar" : "Liberado para jogar"}</small></>
+                  <>
+                    <small>Responsável: {person.responsible}</small>
+                    <small>
+                      {person.waitingForRelease
+                        ? "Aguarda liberação para jogar"
+                        : "Liberado para jogar"}
+                    </small>
+                  </>
                 )}
               </td>
               <td aria-label="Espaço para assinatura">&nbsp;</td>
@@ -53,7 +71,11 @@ export function GateListTables({ rows }: { rows: Rows }) {
               </td>
             </tr>
           ))}
-          <BlankPrintRows count={blankLines} start={offset + people.length + 1} columns={5} />
+          <BlankPrintRows
+            count={blankLines}
+            start={offset + people.length + 1}
+            columns={5}
+          />
         </tbody>
       </table>
     );
@@ -61,8 +83,26 @@ export function GateListTables({ rows }: { rows: Rows }) {
   return (
     <>
       {members.length > 0 && section("Membros", members, 0)}
-      {guests.length > 0 && <><p className="gate-guest-notice"><strong>Convidados — participação condicionada.</strong> {guestStandbyNotice}</p>{section("Convidados", guests, members.length)}</>}
-      {blankLines > 0 && section("Preenchimento manual", [], rows.length, blankLines)}
+      {guests.length > 0 && (
+        <>
+          <p className="gate-guest-notice">
+            <strong>Convidados — participação condicionada.</strong>{" "}
+            {guestStandbyNotice}
+          </p>
+          {section("Convidados", guests, members.length)}
+        </>
+      )}
+      {blankLines > 0 &&
+        section("Preenchimento manual", [], rows.length, blankLines)}
+      {waitingRows.length > 0 && (
+        <section aria-label="Lista de espera" className="gate-waiting-list">
+          <p className="gate-guest-notice">
+            <strong>Lista de espera — sem vaga confirmada.</strong> Aguarde a
+            liberação da organização para jogar.
+          </p>
+          {section("Lista de espera", waitingRows, 0)}
+        </section>
+      )}
     </>
   );
 }

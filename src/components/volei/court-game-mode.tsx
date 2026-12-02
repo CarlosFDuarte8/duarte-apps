@@ -1,12 +1,13 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { History, X } from "lucide-react";
+import { FlaskConical, History, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CourtScoreboard } from "./court-scoreboard";
 import { CourtParticipants } from "./court-participants";
 import { CourtShuffle } from "./court-team-tools";
 import { CourtTeams } from "./court-teams";
+import { CourtPlayingTime } from "./court-playing-time";
 import { VolleyCard } from "./page-frame";
 import { VolleySegmentedControl } from "./segmented-control";
 import type { CourtRosterPerson } from "@/lib/volei/court";
@@ -21,6 +22,8 @@ export function CourtGameMode({
   closed,
   ownerControls,
   onExit,
+  onTest,
+  historyControl,
 }: {
   eventId: string;
   roster: CourtRosterPerson[];
@@ -29,11 +32,21 @@ export function CourtGameMode({
   closed: boolean;
   ownerControls: boolean;
   onExit: () => void;
+  onTest?: () => void;
+  historyControl?: ReactNode;
 }) {
   const [tab, setTab] = useState<"quadra" | "chegadas" | "saidas">("quadra");
   const state = operations.state;
   const active = state.arrivals.filter((person) => !person.departedAt);
   const last = state.history.at(-1);
+  const history = historyControl ?? (
+    <Button asChild variant="outline">
+      <Link href={`/admin/volei/${eventId}/historico`}>
+        <History aria-hidden="true" />
+        Histórico das partidas
+      </Link>
+    </Button>
+  );
   const name = (key: string) =>
     roster.find((person) => person.key === key)?.name ??
     state.arrivals.find((person) => person.key === key)?.name ??
@@ -49,14 +62,26 @@ export function CourtGameMode({
           <small>QUADRA · AO VIVO</small>
           <h2>Modo jogo</h2>
         </div>
-        <Button
-          variant="outline"
-          disabled={operations.pending}
-          onClick={onExit}
-        >
-          <X aria-hidden="true" />
-          Sair
-        </Button>
+        <div className={styles.secondary}>
+          {process.env.NODE_ENV === "development" && onTest && (
+            <Button
+              variant="outline"
+              disabled={operations.pending}
+              onClick={onTest}
+            >
+              <FlaskConical aria-hidden="true" />
+              Teste
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            disabled={operations.pending}
+            onClick={onExit}
+          >
+            <X aria-hidden="true" />
+            Sair
+          </Button>
+        </div>
       </header>
       <div className={styles.liveTabs}>
         <VolleySegmentedControl
@@ -71,6 +96,7 @@ export function CourtGameMode({
         />
       </div>
       {operations.feedback}
+      <CourtPlayingTime state={state} roster={roster} />
       {operations.message && (
         <p role="status" className={styles.operationMessage}>
           {operations.message}
@@ -105,6 +131,8 @@ export function CourtGameMode({
                 closed={closed}
                 act={operations.act}
                 feedback={operations.feedback}
+                scoreValues={operations.scoreValues}
+                setScore={operations.setScore}
               />
               <VolleyCard className={styles.gameActions}>
                 <h3>Ações do jogo</h3>
@@ -116,12 +144,7 @@ export function CourtGameMode({
                     act={operations.act}
                     feedback={operations.feedback}
                   />
-                  <Button asChild variant="outline">
-                    <Link href={`/admin/volei/${eventId}/historico`}>
-                      <History aria-hidden="true" />
-                      Histórico das partidas
-                    </Link>
-                  </Button>
+                  {history}
                 </div>
               </VolleyCard>
               <CourtTeams
@@ -142,14 +165,7 @@ export function CourtGameMode({
               )}
             </>
           )}
-          {!state.started && (
-            <Button asChild variant="outline">
-              <Link href={`/admin/volei/${eventId}/historico`}>
-                <History aria-hidden="true" />
-                Histórico das partidas
-              </Link>
-            </Button>
-          )}
+          {!state.started && history}
         </>
       ) : (
         <CourtParticipants

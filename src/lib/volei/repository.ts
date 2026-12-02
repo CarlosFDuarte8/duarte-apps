@@ -15,7 +15,7 @@ import {
 } from "./domain";
 
 const eventColumns =
-  "id,date,title,start_time,location,notes,closed,registration_deadline,guests_open_at,presence_closed_at,max_teams,calendar_enabled,directions_enabled,directions_url";
+  "id,date,title,start_time,location,notes,closed,registration_deadline,guests_open_at,presence_closed_at,max_teams,calendar_enabled,directions_enabled,directions_url,allow_minors,allow_guests,reconfirm_requested_at";
 const memberColumns =
   "id,name,token,points,blocked,blocked_reason,is_active,phone,is_core,student_weekdays,requested_student_weekdays,student_class_time,requested_student_class_time,participation_reviewed_at,preferred_weekdays,preferred_dates,unavailable_dates,preference_notes,membership_status,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship";
 
@@ -78,13 +78,21 @@ export async function listEvents(client: SupabaseClient, month: string) {
   });
 }
 
-export async function listMembers(client: SupabaseClient) {
+export async function listEventCandidates(client: SupabaseClient) {
+  const { data, error } = await client.from("volei_members").select("id,name")
+    .eq("membership_status", "approved").eq("is_active", true).eq("blocked", false).order("name");
+  fail(error);
+  return (data ?? []) as Pick<VoleiMember, "id" | "name">[];
+}
+
+export async function listMembers(client: SupabaseClient, options: { photos?: boolean } = {}) {
   const { data, error } = await client
     .from("volei_members")
     .select(memberColumns)
     .order("name");
   fail(error);
-  return signPhotos((data ?? []) as VoleiMember[]);
+  const rows = (data ?? []) as VoleiMember[];
+  return options.photos === false ? rows.map(row => ({ ...row, photo_url: null })) : signPhotos(rows);
 }
 
 export async function getMember(client: SupabaseClient, id: string) {
@@ -338,6 +346,7 @@ export type GuestProfileRow = GuestRow & {
   photo_url?: string | null;
   volei_members: { id: string; name: string } | null;
   volei_events: {
+    allow_guests?: boolean;
     id: string;
     date: string;
     title: string;
@@ -352,13 +361,14 @@ export type GuestProfileRow = GuestRow & {
   emergency_relationship: string;
 };
 const guestProfileColumns =
-  "id,event_id,member_id,name,status,registered_at,queue_order,phone,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship,volei_members(id,name),volei_events(id,date,title,closed,presence_closed_at)";
+  "id,event_id,member_id,name,status,registered_at,queue_order,phone,birth_date,photo_path,skill_level,emergency_name,emergency_phone,emergency_relationship,volei_members(id,name),volei_events(id,date,title,closed,presence_closed_at,allow_guests)";
 
 export async function listGuestProfiles(
   client: SupabaseClient,
   memberId?: string,
   eventId?: string,
   guestIds?: string[],
+  options: { photos?: boolean; memberLinks?: boolean } = {},
 ) {
   if (guestIds && !guestIds.length) return [];
   let query = client
@@ -375,16 +385,16 @@ export async function listGuestProfiles(
   ]);
   fail(error);
   fail(blocks.error);
-  const links = await guestMemberLinks(client,(data ?? []).map(row => row.id));
+  const links = options.memberLinks === false ? [] : await guestMemberLinks(client,(data ?? []).map(row => row.id));
   const blocked = new Map(blocks.data?.map((row) => [row.phone, row.reason]));
-  return signPhotos(
+  const rows =
     ((data ?? []) as unknown as GuestProfileRow[]).map((row) => ({
       ...row,
       member_link: (() => { const link = matchingGuestLink(row,links); return link ? { id: link.member_id,name: link.volei_members?.name ?? row.name } : null; })(),
       blocked: blocked.has(row.phone),
       blocked_reason: blocked.get(row.phone) ?? "",
-    })),
-  );
+    }));
+  return options.photos === false ? rows.map(row => ({ ...row, photo_url: null })) : signPhotos(rows);
 }
 
 export async function getGuestProfile(client: SupabaseClient, id: string) {
@@ -474,7 +484,7 @@ export async function frequencyEvents(
   const { data, error } = await client
     .from("volei_events")
     .select(
-      "id,date,title,presence_closed_at,volei_attendance(member_id,status,checked_in_at,registered_at,confirmed_at),volei_guests(status,checked_in_at)",
+      "id,date,title,max_teams,presence_closed_at,volei_attendance(member_id,status,checked_in_at,registered_at,confirmed_at),volei_guests(status,checked_in_at)",
     )
     .gte("date", from)
     .lte("date", to)
@@ -485,6 +495,7 @@ export async function frequencyEvents(
     date: row.date,
     title: row.title,
     presence_closed_at: row.presence_closed_at,
+    max_teams: row.max_teams,
     attendance: row.volei_attendance,
     guests: row.volei_guests,
   })) as import("./frequency").FrequencyEvent[];

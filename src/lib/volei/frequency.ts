@@ -42,6 +42,7 @@ export function preferenceForDate(member: VoleiMember, date: string) {
   return "Sem preferência para este dia";
 }
 export type FrequencyEvent = {
+  max_teams?: 3 | 4;
   id: string;
   date: string;
   title: string;
@@ -53,27 +54,45 @@ export type FrequencyEvent = {
   }[];
   guests: { status: AttendanceStatus; checked_in_at: string | null }[];
 };
+export type MemberFrequency = {
+  presences: number;
+  absences: number;
+  cancellations: number;
+  lastSeen: string | null;
+};
+export function emptyMemberFrequency(): MemberFrequency {
+  return { presences: 0, absences: 0, cancellations: 0, lastSeen: null };
+}
+
+/** One pass over completed attendance, shared by ranking and monthly reports. */
+export function collectMemberFrequency(events: FrequencyEvent[]) {
+  const members = new Map<string, MemberFrequency>();
+  for (const event of events) {
+    if (!event.presence_closed_at) continue;
+    for (const record of event.attendance) {
+      const row = members.get(record.member_id) ?? emptyMemberFrequency();
+      if (record.checked_in_at && record.status === "confirmado") {
+        row.presences++;
+        if (!row.lastSeen || event.date > row.lastSeen)
+          row.lastSeen = event.date;
+      } else if (record.status === "ausente") row.absences++;
+      else if (record.status === "nao_vai") row.cancellations++;
+      members.set(record.member_id, row);
+    }
+  }
+  return members;
+}
 export function summarizeFrequency(
   members: VoleiMember[],
   events: FrequencyEvent[],
 ) {
   const completed = events.filter((e) => e.presence_closed_at !== null);
+  const frequency = collectMemberFrequency(completed);
   const rows = members
     .filter((m) => !m.membership_status || m.membership_status === "approved")
     .map((member) => {
-      let presences = 0,
-        absences = 0,
-        cancellations = 0,
-        lastSeen: string | null = null;
-      for (const event of completed) {
-        const record = event.attendance.find((a) => a.member_id === member.id);
-        if (!record) continue;
-        if (record.checked_in_at && record.status === "confirmado") {
-          presences++;
-          if (!lastSeen || event.date > lastSeen) lastSeen = event.date;
-        } else if (record.status === "ausente") absences++;
-        else if (record.status === "nao_vai") cancellations++;
-      }
+      const { presences, absences, cancellations, lastSeen } =
+        frequency.get(member.id) ?? emptyMemberFrequency();
       return {
         member,
         presences,

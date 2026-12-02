@@ -58,6 +58,42 @@ async function departure(id: string) {
   await as(admin, () => db.query("select volei_save_court($1,0,$2::jsonb)", [event,JSON.stringify(state)]));
 }
 
+it("desativar convidados impede novas inclusões públicas, administrativas e diretas", async () => {
+  const sponsor = await member();
+  await db.query("update volei_events set allow_guests=false where id=$1", [event]);
+  await expect(as(admin, () => db.query("select volei_admin_add_guest($1,$2,'Novo convidado')", [event,sponsor.id]))).rejects.toThrow(/não autoriza convidados/);
+  await expect(as(null, () => db.query("select volei_respond($1,$2,'confirmado',$3,'Convidado público')", [event,sponsor.id,sponsor.token]))).rejects.toThrow(/não autoriza convidados/);
+  await expect(guest(sponsor.id)).rejects.toThrow(/não autoriza convidados/);
+  expect((await db.query("select * from volei_guests")).rows).toHaveLength(0);
+  expect((await db.query<{ status: string }>("select status from volei_attendance where member_id=$1", [sponsor.id])).rows[0].status).toBe("confirmado");
+});
+
+it("convidados desativados não podem ser liberados, mas podem ser cancelados", async () => {
+  const sponsor = await member(); const id = await guest(sponsor.id);
+  await departure(sponsor.id);
+  await db.query("update volei_events set allow_guests=false where id=$1", [event]);
+  await expect(release(id)).rejects.toThrow(/não autoriza convidados/);
+  await expect(db.query("update volei_guests set status='confirmado' where id=$1", [id])).rejects.toThrow(/não autoriza convidados/);
+  expect(await status(id)).toBe("espera");
+  await as(admin, () => db.query("select volei_admin_cancel_registration($1,$2,$3)", [event,sponsor.id,id]));
+  expect(await status(id)).toBe("nao_vai");
+  await expect(db.query("update volei_guests set status='espera' where id=$1", [id])).rejects.toThrow(/não autoriza convidados/);
+});
+
+it("reativar convidados mantém as condições da quadra e não libera ninguém automaticamente", async () => {
+  const sponsor = await member(); const id = await guest(sponsor.id);
+  await db.query("update volei_events set allow_guests=false where id=$1", [event]);
+  await db.query("update volei_events set allow_guests=true where id=$1", [event]);
+  expect(await status(id)).toBe("espera");
+  await expect(release(id)).rejects.toThrow(/saída de um membro/);
+  await departure(sponsor.id); await release(id);
+  expect(await status(id)).toBe("confirmado");
+  await db.query("update volei_events set allow_guests=false where id=$1", [event]);
+  expect(await status(id)).toBe("confirmado");
+  await db.query("update volei_guests set name='Nome corrigido' where id=$1", [id]);
+  expect(await status(id)).toBe("confirmado");
+});
+
 it("repairs premature guests and promotes the existing members without rewriting signup order", () => {
   expect(repaired.filter(row => row.name.startsWith("Guest"))).toHaveLength(2);
   expect(repaired.filter(row => row.name.startsWith("Guest")).every(row => row.status === "espera" && !row.confirmed && row.registered_at.startsWith("2026-01-01 10:00"))).toBe(true);

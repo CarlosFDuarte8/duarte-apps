@@ -25,6 +25,16 @@ it("desconta reservas e confirmados sem exibir vagas negativas", () => {
   expect(eventFreeSlots(event, 18, 2)).toBe(0);
   expect(eventFreeSlots({ max_teams: 4 }, 18, 2)).toBe(4);
 });
+it("avisa no WhatsApp quando convidados estão desativados e não relaciona os que aguardam liberação", () => {
+  const text = buildWhatsAppText({ ...event, allow_guests: false }, ["Membro"], [
+    { name: "Em espera", responsible: "Membro", waitingForRelease: true },
+    { name: "Já liberado", responsible: "Membro", waitingForRelease: false },
+  ]);
+  expect(text).toContain("não autoriza novos convites nem liberações de convidados");
+  expect(text).not.toContain("Em espera");
+  expect(text).toContain("Já liberado");
+  expect(text).toContain("Total: 2");
+});
 
 describe("domínio do vôlei", () => {
   it("monta o texto do WhatsApp em ordem alfabética", () => {

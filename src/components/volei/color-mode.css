@@ -436,14 +436,6 @@ body:has(.volley-app) .vn-popover .vn-view-all {
   background: #83a3d5;
   color: #001f3b;
 }
-:root[data-volley-theme="dark"] .volley-app .volley-skeleton {
-  background-image: linear-gradient(
-    100deg,
-    #17344d 25%,
-    #24465f 45%,
-    #17344d 65%
-  );
-}
 :root[data-volley-theme="dark"]
   .volley-app
   :is(.volley-stat, .sc-badge, .sc-badge-muted) {

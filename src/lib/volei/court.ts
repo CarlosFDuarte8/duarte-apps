@@ -50,7 +50,14 @@ const matchSchema = z.object({
     )
     .optional(),
 });
+export const courtScoresSchema = z.array(z.number().int().min(0).max(999)).length(4);
 export const courtStateSchema = z.object({
+  matchId: z.string().max(100).optional(),
+  playingTime: z.object({
+    milliseconds: z.record(z.string(),z.number().int().min(0)),
+    keys: z.array(z.string()).max(24),
+    elapsedMs: z.number().int().min(0),
+  }).optional(),
   teams: z.array(z.array(z.string())).min(3).max(4),
   playing: z.tuple([z.number().int(), z.number().int()]),
   waiting: z.array(z.number().int()),
@@ -61,7 +68,7 @@ export const courtStateSchema = z.object({
   history: z.array(matchSchema).max(200),
   live: z
     .object({
-      scores: z.array(z.number().int().min(0).max(999)).length(4),
+      scores: courtScoresSchema,
       elapsedMs: z.number().int().min(0),
       startedAt: z.string().datetime().nullable(),
     })
@@ -73,7 +80,7 @@ export type CourtAction =
   | { type: "shuffle" }
   | { type: "point"; team: number; delta: 1 | -1 }
   | { type: "clock"; command: "start" | "pause" | "reset" }
-  | { type: "winner"; team: number }
+  | { type: "winner"; team: number; scores?: number[] }
   | { type: "swap"; first: string; second: string };
 export type CourtMutationResult = { error: string; state?: CourtState; version?: number };
 export type CourtArrivalBatchResult = CourtMutationResult & {
@@ -342,6 +349,10 @@ export function applyCourtAction(
   now = new Date().toISOString(),
 ): CourtState {
   const state = copy(input);
+  if (!state.playingTime && action.type === "clock" && action.command === "start") {
+    state.playingTime = { milliseconds:{},keys:state.playing.flatMap(team=>state.teams[team]),elapsedMs:elapsedCourtMs(state.live,Date.parse(now)) };
+  }
+  settlePlayingTime(state,Date.parse(now));
   const people = new Map(roster.map((p) => [p.key, p]));
   const levels = new Map(roster.map((p) => [p.key, p.skill ?? 3]));
   if (action.type === "point" || action.type === "clock") {
@@ -415,6 +426,7 @@ export function applyCourtAction(
     state.playing = [0, 1];
     state.waiting = state.teams.map((_, i) => i).slice(2);
     state.started = true;
+    state.matchId = `${now}:${state.nextOrder}`;
     delete state.live;
     for (const index of state.playing)
       for (const key of state.teams[index]) {
@@ -427,6 +439,12 @@ export function applyCourtAction(
     repair(state, levels, random);
     const winner = action.team,
       loser = state.playing.find((i) => i !== winner)!;
+    if (action.scores !== undefined) {
+      const parsed = courtScoresSchema.safeParse(action.scores);
+      if (!parsed.success) throw Error("Informe pontos inteiros entre 0 e 999.");
+      state.live ??= { scores: [0, 0, 0, 0], elapsedMs: 0, startedAt: null };
+      for (const team of state.playing) state.live.scores[team] = parsed.data[team];
+    }
     if (state.live && state.live.scores[winner] <= state.live.scores[loser])
       throw Error(
         "Confira o placar: o vencedor precisa ter mais pontos que o adversário.",
@@ -526,5 +544,28 @@ export function applyCourtAction(
           state.nextOrder++;
     }
   }
+  if (state.playingTime) {
+    state.playingTime.keys = state.started ? state.playing.flatMap(team=>state.teams[team]) : [];
+    state.playingTime.elapsedMs = elapsedCourtMs(state.live,Date.parse(now));
+  }
   return state;
+}
+
+function settlePlayingTime(state: CourtState, now: number) {
+  const tracking = state.playingTime;
+  if (!tracking) return;
+  const elapsed = elapsedCourtMs(state.live,now);
+  const delta = Math.max(0,elapsed-tracking.elapsedMs);
+  for (const key of new Set(tracking.keys)) tracking.milliseconds[key] = (tracking.milliseconds[key] ?? 0)+delta;
+  tracking.elapsedMs = elapsed;
+}
+
+/** Counts only time while the match clock runs, across rotations and substitutions. */
+export function playingMilliseconds(state: CourtState, now = Date.now()) {
+  const tracking = state.playingTime;
+  if (!tracking) return {};
+  const totals = { ...tracking.milliseconds };
+  const delta = Math.max(0, elapsedCourtMs(state.live, now) - tracking.elapsedMs);
+  for (const key of new Set(tracking.keys)) totals[key] = (totals[key] ?? 0) + delta;
+  return totals;
 }
