@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireVoleiAdmin } from "@/lib/volei/auth";
 import { requireVoleiPermission } from "@/lib/volei/access";
 import { mutateCourt, mutateCourtArrivals } from "@/lib/volei/court-repository";
-import type { CourtArrivalBatchResult } from "@/lib/volei/court";
+import { courtScoresSchema, type CourtArrivalBatchResult } from "@/lib/volei/court";
 const key = z.string().regex(/^[mg]:[a-f0-9-]{36}$/);
 const actionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.enum(["arrive", "leave", "undo"]), key }),
@@ -18,7 +18,7 @@ const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("clock"),
     command: z.enum(["start", "pause", "reset"]),
   }),
-  z.object({ type: z.literal("winner"), team: z.number().int().min(0).max(3) }),
+  z.object({ type: z.literal("winner"), team: z.number().int().min(0).max(3), scores: courtScoresSchema.optional() }),
   z.object({ type: z.literal("swap"), first: key, second: key }),
 ]);
 export async function manageCourt(input: unknown) {

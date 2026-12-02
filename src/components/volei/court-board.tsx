@@ -9,6 +9,7 @@ import {
   Circle,
   ClipboardCheck,
   History,
+  FlaskConical,
   Hourglass,
   LogOut,
   Play,
@@ -33,6 +34,9 @@ import styles from "./court-operations.module.css";
 const CourtGameMode = dynamic(() => import("./court-game-mode").then(module => module.CourtGameMode), {
   loading: () => <LoadingStatus message="Abrindo modo jogo…" />,
 });
+const CourtDemo = process.env.NODE_ENV === "development" ? dynamic(() => import("./court-demo").then(module => module.CourtDemo), {
+  loading: () => <LoadingStatus message="Preparando modo de teste…" />,
+}) : null;
 
 export function CourtBoard({
   eventId,
@@ -63,6 +67,7 @@ export function CourtBoard({
 }) {
   const [view, setView] = useState<"hub" | "arrivals">("hub");
   const [gameMode, setGameMode] = useState(false);
+  const [testing, setTesting] = useState(false);
   const operations = useCourtOperations(eventId, state, version);
   const current = operations.state;
   const present = current.arrivals.filter((person) => !person.departedAt);
@@ -76,6 +81,8 @@ export function CourtBoard({
       )
     : 0;
   const historyHref = `/admin/volei/${eventId}/historico`;
+  if (process.env.NODE_ENV === "development" && testing && CourtDemo)
+    return <GameOverlay onExit={() => setTesting(false)}><CourtDemo onExit={() => setTesting(false)} /></GameOverlay>;
   if (gameMode)
     return (
       <GameOverlay busy={operations.pending} onExit={() => setGameMode(false)}>
@@ -87,6 +94,7 @@ export function CourtBoard({
           closed={closed}
           ownerControls={ownerControls}
           onExit={() => setGameMode(false)}
+          onTest={process.env.NODE_ENV === "development" ? () => setTesting(true) : undefined}
         />
       </GameOverlay>
     );
@@ -163,6 +171,9 @@ export function CourtBoard({
               <span>Abrir modo jogo</span>
               <ChevronRight aria-hidden="true" />
             </Button>
+            {process.env.NODE_ENV === "development" && <Button variant="outline" onClick={() => setTesting(true)}>
+              <FlaskConical aria-hidden="true" /><span>Abrir modo de teste</span><ChevronRight aria-hidden="true" />
+            </Button>}
             <CourtShuffle
               state={current}
               pending={operations.pending}
