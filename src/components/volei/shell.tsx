@@ -159,6 +159,8 @@ export function VoleiShell({
               <span>Organize. Confirme. Jogue.</span>
             )}
             <Link href="/volei/privacidade">Política de Privacidade</Link>
+            {/* versao do app */}
+            <small>Versão 1.0.0</small>
           </footer>
         </aside>
         <div className="volley-body">
